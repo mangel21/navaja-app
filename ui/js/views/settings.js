@@ -1,14 +1,15 @@
+import { plural, t } from "../i18n.js";
 // Vista Ajustes: apariencia, destino, integración con Windows y estado de los motores.
 import { api, emit, on } from "../api.js";
 import { segmentedHTML } from "../controls.js";
 import { saveSettings, state } from "../state.js";
 import { THEMES, applyTheme } from "../theme.js";
 import { setTipsEnabled } from "../tips.js";
-import { html, plural, raw, toast } from "../util.js";
+import { html, raw, toast } from "../util.js";
 
-const DEST = [["ask", "Preguntar cada vez"], ["same", "Junto al original"], ["folder", "Carpeta fija"]];
+const DEST = [["ask", t("destination.ask")], ["same", t("destination.original")], ["folder", t("destination.fixed")]];
 
-const SCOPES = [["user", "Solo mis carpetas"], ["all", "Todo el PC"]];
+const SCOPES = [["user", t("remote.myFolders")], ["all", t("remote.allPc")]];
 const GUIDE_URL = "https://navajaapp.com/movil.html";
 
 let root;
@@ -29,7 +30,7 @@ export function mount(el) {
     if (e.key === "Enter" && e.target.matches("[data-license-key]")) activateLicense();
   });
   on("remote", async (msg) => {
-    if (msg?.paired) toast(`${msg.paired} ya está vinculado.`);
+    if (msg?.paired) toast(t("remote.pairedNotice", { device: msg.paired }));
     if (visible) { remote = await api.remote_status(); render(); }
   });
 }
@@ -58,48 +59,55 @@ function render() {
   const s = state.settings;
   const store = Boolean(state.appInfo?.store_edition); // Microsoft Store: compra y actualizaciones las lleva Microsoft
   root.innerHTML = html`
-    <header class="view-head"><h1>Ajustes</h1></header>
+    <header class="view-head"><h1>${t("settings")}</h1></header>
     <div class="settings">
       <section class="settings-section">
-        <div><h2>Apariencia</h2><p>Colores de toda la app.</p></div>
+        <div><h2>${t("settings.appearance")}</h2><p>${t("settings.appearanceHelp")}</p></div>
         <div class="stack">${raw(segmentedHTML("theme", THEMES, s.theme ?? "negro"))}
-          <label class="switch"><span>Ayudas al pasar el ratón</span><input type="checkbox" data-setting="tips" ${raw(s.tips ? "checked" : "")}></label>
-          <p class="field-help">Un globo pequeño que explica cada botón y su atajo.</p>
+          <label class="field-label"><span>${t("settings.language")}</span>
+            <select class="input" data-language>
+              <option value="auto" ${raw(s.lang === "auto" ? "selected" : "")}>${t("settings.languageAuto")}</option>
+              <option value="es" ${raw(s.lang === "es" ? "selected" : "")}>${t("settings.languageEs")}</option>
+              <option value="en" ${raw(s.lang === "en" ? "selected" : "")}>${t("settings.languageEn")}</option>
+            </select>
+          </label>
+          <label class="switch"><span>${t("settings.tooltips")}</span><input type="checkbox" data-setting="tips" ${raw(s.tips ? "checked" : "")}></label>
+          <p class="field-help">${t("settings.tooltipsHelp")}</p>
         </div>
       </section>
       <section class="settings-section">
-        <div><h2>Dónde se guardan</h2><p>Los resultados de las conversiones y de los PDF.</p></div>
+        <div><h2>${t("settings.saveLocation")}</h2><p>${t("settings.saveLocationHelp")}</p></div>
         <div class="stack">
           ${raw(segmentedHTML("dest_mode", DEST, s.dest_mode))}
-          ${s.dest_mode === "folder" ? raw(html`<div class="status-line"><button class="btn sm" data-act="pick-dest">Elegir carpeta</button><span class="field-help">${s.dest_folder || "Ninguna elegida"}</span></div>`) : ""}
-          <label class="switch"><span>Abrir la carpeta al terminar</span><input type="checkbox" data-setting="open_when_done" ${raw(s.open_when_done ? "checked" : "")}></label>
+          ${s.dest_mode === "folder" ? raw(html`<div class="status-line"><button class="btn sm" data-act="pick-dest">${t("chooseFolder")}</button><span class="field-help">${s.dest_folder || t("destination.none")}</span></div>`) : ""}
+          <label class="switch"><span>${t("settings.openWhenDone")}</span><input type="checkbox" data-setting="open_when_done" ${raw(s.open_when_done ? "checked" : "")}></label>
         </div>
       </section>
       <section class="settings-section">
-        <div><h2>Archivos con el mismo nombre</h2><p>Si ya existe un archivo con el nombre del resultado.</p></div>
+        <div><h2>${t("settings.duplicates")}</h2><p>${t("settings.duplicatesHelp")}</p></div>
         <div class="stack">
-          <label class="switch"><span>Reemplazar archivos existentes</span><input type="checkbox" data-setting="overwrite" ${raw(s.overwrite ? "checked" : "")}></label>
-          <p class="field-help">Si lo desactivas, se añade (1), (2)… al nombre. El archivo original siempre se conserva.</p>
+          <label class="switch"><span>${t("settings.overwrite")}</span><input type="checkbox" data-setting="overwrite" ${raw(s.overwrite ? "checked" : "")}></label>
+          <p class="field-help">${t("settings.overwriteHelp")}</p>
         </div>
       </section>
       <section class="settings-section">
-        <div><h2>Acceso desde el móvil</h2><p>Sube fotos, vídeos o PDF desde el teléfono y conviértelos en este PC, o baja al móvil lo que tengas aquí. Va por Tailscale, una red privada entre tus dispositivos: los archivos no pasan por ningún servidor.</p></div>
+        <div><h2>${t("remote.access")}</h2><p>${t("remote.accessHelp")}</p></div>
         <div class="stack">${raw(remoteHTML())}</div>
       </section>
       ${store ? "" : raw(html`      <section class="settings-section">
-        <div><h2>Clic derecho</h2><p>«Convertir con Navaja» en el menú del clic derecho del Explorador, para archivos y carpetas. Solo toca tu usuario.</p></div>
+        <div><h2>${t("settings.contextMenu")}</h2><p>${t("settings.contextMenuHelp")}</p></div>
         <div class="stack">${raw(shellHTML())}</div>
       </section>`)}
       ${store ? "" : raw(html`      <section class="settings-section" id="licencia">
-        <div><h2>Licencia</h2><p>Navaja funciona entera sin licencia. Comprarla paga el desarrollo, quita el recordatorio y da las actualizaciones de la versión 1 en hasta tres ordenadores.</p></div>
+        <div><h2>${t("license")}</h2><p>${t("license.help")}</p></div>
         <div class="stack">${raw(licenseHTML())}</div>
       </section>`)}
       <section class="settings-section">
-        <div><h2>Versión</h2><p>${store ? "Navaja se actualiza sola desde Microsoft Store." : "Una vez al día Navaja mira en GitHub si hay una versión nueva. No envía nada tuyo."}</p></div>
+        <div><h2>${t("version")}</h2><p>${store ? t("update.storeHelp") : t("update.help")}</p></div>
         <div class="stack">${raw(updatesHTML())}</div>
       </section>
       <section class="settings-section">
-        <div><h2>Motores</h2><p>Programas y librerías que hacen el trabajo, todos en este ordenador.</p></div>
+        <div><h2>${t("engines")}</h2><p>${t("engines.help")}</p></div>
         <div>${raw(enginesHTML())}</div>
       </section>
     </div>`;
@@ -109,104 +117,104 @@ function render() {
 const line = (state, text) => html`<div class="status-line"><span class="dot${state === true ? "" : state === false ? " off" : " idle"}"></span>${text}</div>`;
 
 function ago(epoch) {
-  if (!epoch) return "nunca";
+  if (!epoch) return t("never");
   const s = Date.now() / 1000 - epoch;
-  if (s < 90) return "ahora mismo";
-  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
-  return `hace ${plural(Math.round(s / 86400), "día", "días")}`;
+  if (s < 90) return t("justNow");
+  if (s < 3600) return t("time.minutesAgo", { minutes: Math.round(s / 60) });
+  if (s < 86400) return t("time.hoursAgo", { hours: Math.round(s / 3600) });
+  return t("time.daysAgo", { days: plural("count.days", Math.round(s / 86400)) });
 }
 
 function remoteHTML() {
   const r = remote;
-  if (!r) return html`<p class="field-help">Comprobando…</p>`;
-  const sw = html`<label class="switch"><span>Activar el acceso desde el móvil</span><input type="checkbox" data-remote-enable ${raw(r.enabled ? "checked" : "")}></label>`;
+  if (!r) return html`<p class="field-help">${t("checking")}</p>`;
+  const sw = html`<label class="switch"><span>${t("remote.enable")}</span><input type="checkbox" data-remote-enable ${raw(r.enabled ? "checked" : "")}></label>`;
   if (!r.enabled) return sw;
   const ts = r.tailscale || {};
   const rows = [];
-  rows.push(r.running ? line(true, "Navaja escucha en este PC") : line(false, r.error || "El servidor no ha arrancado"));
+  rows.push(r.running ? line(true, t("remote.listening")) : line(false, r.error || t("remote.serverStopped")));
   let tsBlock = "";
   if (!ts.installed) {
-    rows.push(line(false, "Tailscale no está instalado en este PC"));
-    tsBlock = html`<p class="field-help">Instálalo aquí y en el móvil, con la misma cuenta. Es gratis para uso personal.</p>
-      <div class="rm-row"><button class="btn" data-url="https://tailscale.com/download">Descargar Tailscale</button><button class="btn ghost" data-url="${GUIDE_URL}">Ver la guía</button></div>`;
+    rows.push(line(false, t("remote.tailscaleMissing")));
+    tsBlock = html`<p class="field-help">${t("remote.tailscaleInstallHelp")}</p>
+      <div class="rm-row"><button class="btn" data-url="https://tailscale.com/download">${t("remote.tailscaleDownload")}</button><button class="btn ghost" data-url="${GUIDE_URL}">${t("viewGuide")}</button></div>`;
   } else if (!ts.running) {
-    rows.push(line(false, "Tailscale está instalado, pero no conectado"));
-    tsBlock = html`<p class="field-help">Ábrelo desde la bandeja del sistema e inicia sesión. Luego vuelve aquí.</p>`;
+    rows.push(line(false, t("remote.tailscaleDisconnected")));
+    tsBlock = html`<p class="field-help">${t("remote.tailscaleConnectHelp")}</p>`;
   } else if (!ts.serving) {
-    rows.push(line(null, `Tailscale conectado como ${ts.dns || "este PC"}`));
-    tsBlock = html`<p class="field-help">Publicar hace que la web de Navaja se vea desde tus dispositivos de Tailscale, con HTTPS. Nadie más la ve.</p>
-      <div class="rm-row"><button class="btn primary" data-act="ts-serve" ${raw(busy ? "disabled" : "")}>${busy === "ts-serve" ? "Publicando…" : "Publicar en Tailscale"}</button></div>`;
+    rows.push(line(null, t("remote.tailscaleConnected", { host: ts.dns || t("thisPc") })));
+    tsBlock = html`<p class="field-help">${t("remote.tailscalePublishHelp")}</p>
+      <div class="rm-row"><button class="btn primary" data-act="ts-serve" ${raw(busy ? "disabled" : "")}>${busy === "ts-serve" ? t("remote.publishing") : t("remote.publish")}</button></div>`;
   } else {
-    rows.push(line(true, "Publicada en tu red de Tailscale"));
-    if (r.funnel) rows.push(line(false, "Ojo: Tailscale Funnel la publica también en internet. Navaja rechaza esas visitas, pero desactiva Funnel para este puerto."));
+    rows.push(line(true, t("remote.published")));
+    if (r.funnel) rows.push(line(false, t("remote.funnelWarning")));
     tsBlock = html`<div class="rm-url"><code>${ts.url}</code></div>
-      <div class="rm-row"><button class="btn sm ghost" data-act="ts-unserve" ${raw(busy ? "disabled" : "")}>Dejar de publicar</button></div>`;
+      <div class="rm-row"><button class="btn sm ghost" data-act="ts-unserve" ${raw(busy ? "disabled" : "")}>${t("remote.unpublish")}</button></div>`;
   }
   return html`${raw(sw)}<div>${raw(rows.join(""))}</div>${raw(tsBlock)}${raw(ts.serving ? pairHTML(r) : "")}${raw(devicesHTML(r))}
-    <div class="rm-sub"><div class="field-label">Qué se ve desde el móvil</div>${raw(segmentedHTML("remote_scope", SCOPES, r.scope))}
-    <p class="field-help">Con «Solo mis carpetas»: Escritorio, Descargas, Documentos, Imágenes, Música, Vídeos y OneDrive. Lo que llega del móvil se guarda en «Descargas\\${state.appInfo?.name || "Navaja"}\\Desde el móvil» y los resultados en «Para el móvil»; pasados ${r.keep_days} días van a la Papelera.</p></div>`;
+    <div class="rm-sub"><div class="field-label">${t("remote.visibleFolders")}</div>${raw(segmentedHTML("remote_scope", SCOPES, r.scope))}
+    <p class="field-help">${t("remote.visibleFoldersHelp", { inbox: r.inbox, outbox: r.outbox, days: r.keep_days })}</p></div>`;
 }
 
 function pairHTML(r) {
   const p = r.pairing;
   if (!p) {
-    return html`<div class="rm-sub"><button class="btn" data-act="pair">Vincular un móvil</button>
-      <p class="field-help">Te dará un código QR y un código de 6 cifras. Valen 10 minutos y una sola vez.</p></div>`;
+    return html`<div class="rm-sub"><button class="btn" data-act="pair">${t("remote.pair")}</button>
+      <p class="field-help">${t("remote.pairHelp")}</p></div>`;
   }
   const mins = Math.max(1, Math.ceil((p.expires - Date.now() / 1000) / 60));
   return html`<div class="rm-pair">
       ${p.qr ? raw(html`<div class="rm-qr">${raw(p.qr)}</div>`) : ""}
       <div class="rm-pair-text">
-        <p>Escanea el código con la cámara del móvil, o abre <code>${r.tailscale.url}</code> y escribe:</p>
-        <div class="rm-code" aria-label="Código">${p.code.slice(0, 3)} ${p.code.slice(3)}</div>
-        <p class="field-help">Caduca en ${plural(mins, "minuto", "minutos")}.</p>
-        <button class="btn sm ghost" data-act="pair-cancel">Cancelar</button>
+        <p>${t("remote.pairInstructions", { url: r.tailscale.url })}</p>
+        <div class="rm-code" aria-label="${t("code")}">${p.code.slice(0, 3)} ${p.code.slice(3)}</div>
+        <p class="field-help">${plural("remote.expires", mins)}</p>
+        <button class="btn sm ghost" data-act="pair-cancel">${t("cancel")}</button>
       </div>
     </div>`;
 }
 
 function devicesHTML(r) {
   if (!r.devices?.length) return "";
-  const rows = r.devices.map((d) => html`<div class="rm-device"><div><div class="n">${d.name}</div><div class="field-help">Vinculado ${ago(d.created)} · usado ${ago(d.last_seen)}</div></div>
-    <button class="btn sm ghost danger" data-revoke="${d.id}">Quitar</button></div>`);
-  return html`<div class="rm-sub"><div class="field-label">Móviles vinculados</div><div class="rm-devices">${raw(rows.join(""))}</div></div>`;
+  const rows = r.devices.map((d) => html`<div class="rm-device"><div><div class="n">${d.name}</div><div class="field-help">${t("remote.lastUsed", { paired: ago(d.created), used: ago(d.last_seen) })}</div></div>
+    <button class="btn sm ghost danger" data-revoke="${d.id}">${t("remove")}</button></div>`);
+  return html`<div class="rm-sub"><div class="field-label">${t("remote.devices")}</div><div class="rm-devices">${raw(rows.join(""))}</div></div>`;
 }
 
 function licenseHTML() {
-  if (!lic) return html`<p class="field-help">Comprobando…</p>`;
+  if (!lic) return html`<p class="field-help">${t("checking")}</p>`;
   if (lic.valid) {
-    const seats = lic.limit ? html` · ${lic.activations ?? 1} de ${lic.limit} equipos` : "";
-    return html`<div>${raw(line(true, `Activada${lic.name ? ` para ${lic.name}` : ""}`))}</div>
-      <p class="field-help">${lic.product || "Navaja"} · clave ${lic.key_hint}${raw(seats)}${lic.email ? ` · ${lic.email}` : ""}</p>
-      <div class="rm-row"><button class="btn sm ghost" data-act="license-off" ${raw(busy ? "disabled" : "")}>Liberar este equipo</button></div>
-      <p class="field-help">Libéralo antes de pasar la licencia a otro ordenador.</p>`;
+    const seats = lic.limit ? ` · ${t("license.seats", { used: lic.activations ?? 1, limit: lic.limit })}` : "";
+    return html`<div>${raw(line(true, lic.name ? t("license.activeFor", { name: lic.name }) : t("license.active")))}</div>
+      <p class="field-help">${lic.product || "Navaja"} · ${t("license.keyHint", { key: lic.key_hint })}${seats}${lic.email ? ` · ${lic.email}` : ""}</p>
+      <div class="rm-row"><button class="btn sm ghost" data-act="license-off" ${raw(busy ? "disabled" : "")}>${t("license.release")}</button></div>
+      <p class="field-help">${t("license.releaseHelp")}</p>`;
   }
-  const status = lic.state === "invalid" ? line(false, lic.error || "La licencia ya no está activa") : line(null, `Sin licencia · ${plural(lic.days, "día", "días")} de uso`);
+  const status = lic.state === "invalid" ? line(false, lic.error || t("license.inactive")) : line(null, t("license.trial", { days: plural("count.days", lic.days) }));
   return html`<div>${raw(status)}</div>
-    <div class="rm-row"><input class="input mono rm-key" data-license-key placeholder="Clave de licencia" spellcheck="false" autocomplete="off">
-      <button class="btn" data-act="license-on" ${raw(busy ? "disabled" : "")}>${busy === "license-on" ? "Activando…" : "Activar"}</button></div>
-    <div class="rm-row"><button class="btn primary" data-url="${lic.store}">Comprar Navaja</button></div>`;
+    <div class="rm-row"><input class="input mono rm-key" data-license-key aria-label="${t("license.key")}" placeholder="${t("license.key")}" spellcheck="false" autocomplete="off">
+      <button class="btn" data-act="license-on" ${raw(busy ? "disabled" : "")}>${busy === "license-on" ? t("license.activating") : t("license.activate")}</button></div>
+    <div class="rm-row"><button class="btn primary" data-url="${lic.store}">${t("license.purchase")}</button></div>`;
 }
 
 function updatesHTML() {
   const info = state.appInfo || {};
   if (info.store_edition) {
     return html`<div>${raw(line(true, `${info.name || "Navaja"} ${info.version || ""} · Microsoft Store`))}</div>
-      <p class="field-help">Software libre (AGPL-3.0). <a href="#" data-url="${info.repo || ""}">Ver el código</a></p>`;
+      <p class="field-help">${t("source.license")} <a href="#" data-url="${info.repo || ""}">${t("source.view")}</a></p>`;
   }
   const s = state.settings;
-  let status = line(null, "Comprobando…");
+  let status = line(null, t("checking"));
   if (upd) {
-    if (upd.available) status = line(true, `Hay una versión nueva: ${upd.latest.version}`);
-    else if (upd.reachable) status = line(true, `Tienes la última (${upd.current})`);
-    else status = line(null, `Versión ${upd.current}. No se ha podido comprobar si hay otra.`);
+    if (upd.available) status = line(true, t("update.available", { version: upd.latest.version }));
+    else if (upd.reachable) status = line(true, t("update.current", { version: upd.current }));
+    else status = line(null, t("update.unreachable", { version: upd.current }));
   }
-  const dl = upd?.available ? html`<button class="btn primary" data-url="${upd.latest.setup || upd.latest.url}">Descargar la ${upd.latest.version}</button>` : "";
-  return html`<label class="switch"><span>Buscar actualizaciones</span><input type="checkbox" data-setting="check_updates" ${raw(s.check_updates !== false ? "checked" : "")}></label>
+  const dl = upd?.available ? html`<button class="btn primary" data-url="${upd.latest.setup || upd.latest.url}">${t("update.downloadVersion", { version: upd.latest.version })}</button>` : "";
+  return html`<label class="switch"><span>${t("update.check")}</span><input type="checkbox" data-setting="check_updates" ${raw(s.check_updates !== false ? "checked" : "")}></label>
     <div>${raw(status)}</div>
-    <div class="rm-row">${raw(dl)}<button class="btn sm ghost" data-act="update-now" ${raw(busy ? "disabled" : "")}>Buscar ahora</button></div>
-    <p class="field-help">${info.name || "Navaja"} ${info.version || ""} es software libre (AGPL-3.0). <a href="#" data-url="${info.repo || ""}">Ver el código</a></p>`;
+    <div class="rm-row">${raw(dl)}<button class="btn sm ghost" data-act="update-now" ${raw(busy ? "disabled" : "")}>${t("update.checkNow")}</button></div>
+    <p class="field-help">${info.name || "Navaja"} ${info.version || ""} ${t("source.note")} <a href="#" data-url="${info.repo || ""}">${t("source.view")}</a></p>`;
 }
 
 function schedulePairRefresh() {
@@ -233,7 +241,7 @@ async function activateLicense() {
   busy = "";
   if (res.ok) {
     lic = res.status;
-    toast("Licencia activada. Gracias por apoyar Navaja.");
+    toast(t("license.activated"));
     emit("license", lic);
   } else {
     toast(res.error, { error: true, timeout: 9000 });
@@ -257,15 +265,15 @@ async function runBusy(name, fn) {
 }
 
 function shellHTML() {
-  if (!shell) return html`<p class="field-help">Comprobando…</p>`;
-  return html`<div>${raw(line(shell.menu ? true : null, shell.menu ? "En el menú del clic derecho" : "Fuera del menú del clic derecho"))}</div>
-    <button class="btn" data-act="${shell.menu ? "uninstall" : "install"}">${shell.menu ? "Quitar del clic derecho" : "Añadir al clic derecho"}</button>`;
+  if (!shell) return html`<p class="field-help">${t("checking")}</p>`;
+  return html`<div>${raw(line(shell.menu ? true : null, shell.menu ? t("settings.menuOn") : t("settings.menuOff")))}</div>
+    <button class="btn" data-act="${shell.menu ? "uninstall" : "install"}">${shell.menu ? t("settings.menuRemove") : t("settings.menuAdd")}</button>`;
 }
 
 function enginesHTML() {
-  if (!engines) return html`<p class="field-help">Comprobando…</p>`;
+  if (!engines) return html`<p class="field-help">${t("checking")}</p>`;
   const rows = engines.map((e) => html`<tr><td><span class="dot${e.ok ? "" : " off"}"></span></td><td><div class="n">${e.name}</div><div class="r">${e.role}</div></td><td class="d">${e.detail}</td></tr>`);
-  const failed = Object.entries(state.catalog.failed ?? {}).map(([k, v]) => html`<tr><td><span class="dot off"></span></td><td><div class="n">Motor ${k}</div><div class="r">No se ha cargado</div></td><td class="d">${v}</td></tr>`);
+  const failed = Object.entries(state.catalog.failed ?? {}).map(([k, v]) => html`<tr><td><span class="dot off"></span></td><td><div class="n">${t("engine")} ${k}</div><div class="r">${t("engine.failed")}</div></td><td class="d">${v}</td></tr>`);
   return html`<table class="engines">${raw([...rows, ...failed].join(""))}</table>`;
 }
 
@@ -296,7 +304,7 @@ async function onClick(e) {
   const revoke = e.target.closest("[data-revoke]");
   if (revoke) {
     remote = await api.remote_revoke(revoke.dataset.revoke);
-    toast("Ese móvil ya no puede entrar. Para volver a usarlo, vincúlalo otra vez.");
+    toast(t("remote.revoked"));
     return render();
   }
   const btn = e.target.closest("[data-act]");
@@ -322,7 +330,7 @@ async function onClick(e) {
         const res = await api.license_deactivate();
         lic = res.status;
         emit("license", lic);
-        toast(res.warning || "Este equipo ha quedado libre. Puedes activar la clave en otro.", { error: Boolean(res.warning), timeout: 9000 });
+        toast(res.warning || t("license.released"), { error: Boolean(res.warning), timeout: 9000 });
       });
     case "update-now":
       return runBusy("update-now", async () => {
@@ -332,7 +340,7 @@ async function onClick(e) {
     case "install":
     case "uninstall":
       shell = await api.windows_integration(btn.dataset.act);
-      toast(btn.dataset.act === "install" ? "Listo: «Convertir con Navaja» ya está en el clic derecho." : "Quitado del clic derecho.");
+      toast(btn.dataset.act === "install" ? t("settings.menuAdded") : t("settings.menuRemoved"));
       return render();
   }
 }
@@ -343,6 +351,17 @@ async function pickDest() {
 }
 
 async function onChange(e) {
+  if (e.target.matches("[data-language]")) {
+    try {
+      await saveSettings({ lang: e.target.value });
+      sessionStorage.setItem("nv-language-view", "settings");
+      location.reload();
+    } catch {
+      render();
+      toast(t("settings.languageError"), { error: true });
+    }
+    return;
+  }
   if (e.target.matches("[data-remote-enable]")) {
     remote = await api.remote_enable(e.target.checked);
     return render();

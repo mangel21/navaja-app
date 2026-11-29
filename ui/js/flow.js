@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Visual de una tanda de conversión: vistas previas de algunos archivos salen de las
 // ramas de la izquierda, cruzan por la barra central y llegan a las ramas de la derecha
 // con su nuevo formato. El viaje es un bucle decorativo; la barra sí es el progreso real.
@@ -73,7 +74,7 @@ export function createFlow(el, batch, { pctStyle = "paneles", layout = "ramas", 
   const order = slotsUsed === 1 ? [1] : slotsUsed === 2 ? [0, 2] : [0, 1, 2];
 
   el.innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Progreso de la conversión" data-banded="${banded}" data-clean="${clean}" data-sweep="${sweep}">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("conversion.progress")}" data-banded="${banded}" data-clean="${clean}" data-sweep="${sweep}">
       <defs>
         <filter id="${id}-glow" x="-20%" y="-400%" width="140%" height="900%"><feGaussianBlur stdDeviation="5"/></filter>
         <filter id="${id}-halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>

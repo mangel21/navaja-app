@@ -1,3 +1,4 @@
+import { number, t } from "./i18n.js";
 // Pinta las opciones de una operación (las define Python en registry.Option) y lee sus valores.
 import { html, raw } from "./util.js";
 
@@ -24,22 +25,22 @@ export function optionHTML(o, value, scope) {
       const min = o.min ?? 0;
       const max = o.max ?? 100;
       const fill = ((Number(value) - min) / (max - min)) * 100;
-      return html`<div class="field"><div class="field-label"><span>${o.label}</span><span class="field-value" data-readout="${o.id}">${value}${o.unit ? " " + o.unit : ""}</span></div>
-        <input class="range" type="range" min="${min}" max="${max}" step="${o.step ?? 1}" value="${value}" style="--fill:${fill}%" ${raw(attrs)} data-unit="${o.unit ?? ""}">${raw(help)}</div>`;
+      return html`<div class="field"><div class="field-label"><span>${o.label}</span><span class="field-value" data-readout="${o.id}">${number(value)}${o.unit ? " " + o.unit : ""}</span></div>
+        <input class="range" type="range" aria-label="${o.label}" min="${min}" max="${max}" step="${o.step ?? 1}" value="${value}" style="--fill:${fill}%" ${raw(attrs)} data-unit="${o.unit ?? ""}">${raw(help)}</div>`;
     }
     case "choice": {
       const choices = o.choices ?? [];
       if (segmentedFits(choices)) {
         const buttons = choices.map(([v, label]) => html`<button type="button" ${raw(attrs)} data-value="${v}" aria-pressed="${String(v) === String(value)}">${label}</button>`);
-        return html`<div class="field"><div class="field-label"><span>${o.label}</span></div><div class="segmented" role="group">${raw(buttons.join(""))}</div>${raw(help)}</div>`;
+        return html`<div class="field"><div class="field-label"><span>${o.label}</span></div><div class="segmented" role="group" aria-label="${o.label}">${raw(buttons.join(""))}</div>${raw(help)}</div>`;
       }
       const options = choices.map(([v, label]) => html`<option value="${v}" ${raw(String(v) === String(value) ? "selected" : "")}>${label}</option>`);
-      return html`<div class="field"><div class="field-label"><span>${o.label}</span></div><select class="select" ${raw(attrs)}>${raw(options.join(""))}</select>${raw(help)}</div>`;
+      return html`<div class="field"><div class="field-label"><span>${o.label}</span></div><select class="select" aria-label="${o.label}" ${raw(attrs)}>${raw(options.join(""))}</select>${raw(help)}</div>`;
     }
     default: {
       const type = o.id === "password" ? "password" : "text";
-      const placeholder = o.type === "pages" ? "Todas" : "";
-      return html`<div class="field"><div class="field-label"><span>${o.label}</span></div><input class="input" type="${type}" value="${value ?? ""}" placeholder="${placeholder}" spellcheck="false" ${raw(attrs)}>${raw(help)}</div>`;
+      const placeholder = o.type === "pages" ? t("allPages") : "";
+      return html`<div class="field"><div class="field-label"><span>${o.label}</span></div><input class="input" type="${type}" aria-label="${o.label}" value="${value ?? ""}" placeholder="${placeholder}" spellcheck="false" ${raw(attrs)}>${raw(help)}</div>`;
     }
   }
 }
@@ -61,7 +62,7 @@ export function readControl(el) {
     const max = Number(el.max);
     el.style.setProperty("--fill", `${((v - min) / (max - min)) * 100}%`);
     const readout = el.closest(".field")?.querySelector("[data-readout]");
-    if (readout) readout.textContent = `${v}${el.dataset.unit ? " " + el.dataset.unit : ""}`;
+    if (readout) readout.textContent = `${number(v)}${el.dataset.unit ? " " + el.dataset.unit : ""}`;
     return v;
   }
   return el.value;

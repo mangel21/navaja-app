@@ -1,3 +1,4 @@
+import { locale, number, t } from "./i18n.js";
 import { icon } from "./icons.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -65,12 +66,12 @@ export const tonearm = () => raw(`<span class="arm" aria-hidden="true"><svg view
 
 export function fmtSize(bytes) {
   if (bytes == null) return "";
-  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024) return `${number(bytes)} B`;
   const units = ["KB", "MB", "GB", "TB"];
   let v = bytes / 1024;
   let i = 0;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v.toLocaleString("es-ES", { maximumFractionDigits: v < 10 ? 1 : 0 })} ${units[i]}`;
+  return `${v.toLocaleString(locale, { maximumFractionDigits: v < 10 ? 1 : 0 })} ${units[i]}`;
 }
 
 export function fmtDuration(seconds) {
@@ -84,10 +85,8 @@ export function fmtDuration(seconds) {
 
 export function fmtTime(epoch) {
   const d = new Date(epoch * 1000);
-  return d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
-
-export const plural = (n, one, many) => `${n.toLocaleString("es-ES")} ${n === 1 ? one : many}`;
 
 export const basename = (p) => String(p).split(/[\\/]/).pop();
 export const dirname = (p) => String(p).replace(/[\\/][^\\/]*$/, "");
@@ -125,7 +124,7 @@ export function toast(message, { action, onAction, error = false, timeout = 6000
   const el = document.createElement("div");
   el.className = `toast${error ? " err" : ""}`;
   el.dataset.id = String(++toastId);
-  el.innerHTML = html`<p>${message}</p>${action ? raw(html`<button class="btn sm">${action}</button>`) : ""}<button class="btn sm ghost icon-only" aria-label="Cerrar">${ic("x", 14)}</button>`;
+  el.innerHTML = html`<p>${message}</p>${action ? raw(html`<button class="btn sm">${action}</button>`) : ""}<button class="btn sm ghost icon-only" aria-label="${t("close")}">${ic("x", 14)}</button>`;
   const close = () => {
     el.classList.add("leaving");
     setTimeout(() => el.remove(), 220);

@@ -1,8 +1,9 @@
+import { t } from "./i18n.js";
 // Temas de la interfaz (Ajustes → Apariencia). Los colores viven en css/app.css; aquí solo se elige cuál se usa,
 // y se pinta la barra de título de Windows.
 import { api } from "./api.js";
 
-export const THEMES = [["negro", "Negro"], ["grafito", "Grafito"], ["claro", "Claro"], ["crema", "Crema"]];
+export const THEMES = [["negro", t("theme.black")], ["grafito", t("theme.graphite")], ["claro", t("theme.light")], ["crema", t("theme.cream")]];
 
 /** titleBar: pintar también la barra de título de la ventana principal (las ventanas aparte no la tocan). */
 export function applyTheme(name, { titleBar = true } = {}) {

@@ -1,9 +1,10 @@
+import { plural, t } from "./i18n.js";
 // Arranque: navegación, arrastrar y soltar, atajos de teclado y reparto de archivos.
 import { api, isDev, on, ready } from "./api.js";
-import { loadCatalog, loadSettings, state } from "./state.js";
+import { loadCatalog, state } from "./state.js";
 import { applyTheme } from "./theme.js";
 import { initTips, setTipsEnabled } from "./tips.js";
-import { $, $$, hydrateIcons, plural, toast } from "./util.js";
+import { $, $$, hydrateIcons, toast } from "./util.js";
 import * as activity from "./views/activity.js";
 import * as convert from "./views/convert.js";
 import * as pdf from "./views/pdf.js";
@@ -53,12 +54,12 @@ function setupDrop() {
   let depth = 0;
   // Lo que arrastra el propio explorador (data-fxdrag) no es una llegada de archivos: eso lo trata él.
   const hasFiles = (e) => !document.documentElement.dataset.fxdrag && [...(e.dataTransfer?.types ?? [])].includes("Files");
-  const titles = { pdf: "Suelta para añadir páginas" };
+  const titles = { pdf: t("drop.pdf") };
   window.addEventListener("dragenter", (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault();
     depth++;
-    $("#dropzone-title").textContent = titles[current] ?? "Suelta para añadir";
+    $("#dropzone-title").textContent = titles[current] ?? t("drop.add");
     zone.hidden = false;
   });
   window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
@@ -90,9 +91,9 @@ function setupKeys() {
 async function railStatus() {
   const loaded = Object.keys(state.catalog.kinds).length - Object.keys(state.catalog.failed ?? {}).length;
   const el = $("#rail-status");
-  el.textContent = `${plural(loaded, "motor listo", "motores listos")}`;
+  el.textContent = `${plural("count.engines", loaded)}`;
   const gpu = await api.gpu();
-  el.textContent = `${plural(loaded, "motor listo", "motores listos")}${gpu ? ` · GPU ${gpu.split(" ")[0]}` : ""}`;
+  el.textContent = `${plural("count.engines", loaded)}${gpu ? ` · GPU ${gpu.split(" ")[0]}` : ""}`;
 }
 
 /** Sin licencia, una línea discreta en la barra lateral (nunca una ventana que interrumpa). Pasadas dos semanas
@@ -102,11 +103,11 @@ async function railLicense(status) {
   const el = $("#rail-license");
   el.hidden = lic.valid;
   if (lic.valid) return;
-  el.textContent = lic.state === "invalid" ? "Licencia no válida" : "Sin licencia · Comprar";
+  el.textContent = lic.state === "invalid" ? t("license.invalid") : t("license.buyPrompt");
   if (lic.nag && !status && !sessionStorage.getItem("nv-nag")) {
     sessionStorage.setItem("nv-nag", "1");
-    toast(`Llevas ${plural(lic.days, "día", "días")} con Navaja. Si te resulta útil, la licencia ayuda a que siga adelante.`, {
-      action: "Ver la licencia", onAction: () => show("settings"), timeout: 12000,
+    toast(t("license.reminder", { days: plural("count.days", lic.days) }), {
+      action: t("license.view"), onAction: () => show("settings"), timeout: 12000,
     });
   }
 }
@@ -116,12 +117,12 @@ async function boot() {
   hydrateIcons();
   await ready;
   api.mark("interfaz");
-  const [initial, , appInfo] = await Promise.all([api.initial_files(), loadSettings(), api.app_info()]);
+  const [initial, appInfo] = await Promise.all([api.initial_files(), api.app_info()]);
   state.appInfo = appInfo;
   $("#rail-license").addEventListener("click", () => show("settings"));
   on("license", (lic) => railLicense(lic));
-  on("update", (info) => toast(`Hay una versión nueva de Navaja: ${info.latest.version}.`, {
-    action: "Descargar", onAction: () => api.open_url(info.latest.setup || info.latest.url), timeout: 15000,
+  on("update", (info) => toast(t("update.announcement", { version: info.latest.version }), {
+    action: t("download"), onAction: () => api.open_url(info.latest.setup || info.latest.url), timeout: 15000,
   }));
   applyTheme(state.settings.theme);
   setTipsEnabled(state.settings.tips);
@@ -136,7 +137,9 @@ async function boot() {
   for (const name of Object.keys(VIEWS)) if (!mounted.has(name)) mount(name);
   allMounted();
   api.mark("todo montado");
-  if (!current) show(pending ?? params.get("view") ?? "convert");
+  const afterLanguageChange = sessionStorage.getItem("nv-language-view");
+  sessionStorage.removeItem("nv-language-view");
+  if (!current) show(pending ?? afterLanguageChange ?? params.get("view") ?? "convert");
   else if (pending) show(pending);
   railStatus();
   railLicense().catch(() => {});

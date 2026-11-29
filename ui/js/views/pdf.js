@@ -1,14 +1,15 @@
+import { plural, t } from "../i18n.js";
 // Vista PDF: editor de páginas. Junta varios PDF e imágenes, ordena arrastrando,
 // gira, quita y guarda. Lo que se hace a un PDF entero (comprimir, dividir,
 // proteger) vive en Convertir.
 import { api, on } from "../api.js";
 import { segmentedHTML } from "../controls.js";
 import { chooseDestination, state } from "../state.js";
-import { $$, html, ic, limiter, plural, raw, toast } from "../util.js";
+import { $$, html, ic, limiter, raw, toast } from "../util.js";
 
 const ACCEPT = new Set(["pdf", "png", "jpg", "jpeg", "webp", "heic", "heif", "bmp", "tif", "tiff", "gif", "avif"]);
 const BOX_ASPECT = 0.72;
-const MODES = [["single", "Un PDF"], ["each", "Un PDF por página"], ["images", "Imágenes PNG"]];
+const MODES = [["single", t("pdf.single")], ["each", t("pdf.each")], ["images", t("pdf.images")]];
 
 let root;
 let docs = []; // { path, name, image }
@@ -42,7 +43,7 @@ export const shortcuts = { add: pickFiles, run: () => save(false) };
 
 export async function addPaths(paths) {
   const usable = paths.filter((p) => ACCEPT.has(p.split(".").pop().toLowerCase()));
-  if (usable.length < paths.length) toast("Aquí solo entran PDF e imágenes. El resto, en Convertir.");
+  if (usable.length < paths.length) toast(t("pdf.unsupported"));
   for (const path of usable) {
     const res = await api.pdf_pages(path);
     if (!res.ok) {
@@ -60,7 +61,7 @@ function defaultName() {
   if (!docs.length) return "";
   const first = docs[0].name.replace(/\.[^.]+$/, "");
   const used = new Set(pages.map((p) => p.doc));
-  return used.size > 1 ? `${first} (unido)` : `${first} (editado)`;
+  return used.size > 1 ? t("pdf.mergedName", { file: first }) : t("pdf.editedName", { file: first });
 }
 
 function render() {
@@ -68,9 +69,9 @@ function render() {
   root.innerHTML = html`
     <header class="view-head">
       <h1>PDF</h1>
-      ${pages.length ? raw(html`<span class="count">${plural(pages.length, "página", "páginas")} · ${plural(used, "documento", "documentos")}</span>`) : ""}
+      ${pages.length ? raw(html`<span class="count">${plural("count.pages", pages.length)} · ${plural("count.documents", used)}</span>`) : ""}
       <span class="spacer"></span>
-      <button class="btn" data-act="add">${ic("file-plus")}Añadir PDF o imágenes</button>
+      <button class="btn" data-act="add">${ic("file-plus")}${t("pdf.add")}</button>
     </header>
     ${raw(pages.length ? editorHTML() : emptyHTML())}`;
   for (const el of $$(".page", root)) observer.observe(el);
@@ -81,10 +82,10 @@ function emptyHTML() {
     <div class="empty">
       <div class="empty-drop">
         <div>
-          <h2>Arrastra PDF o imágenes</h2>
-          <p style="margin-top:10px">Junta páginas de varios documentos, ordénalas arrastrando, gíralas o quítalas y guarda el resultado. Para comprimir, dividir o poner contraseña a un PDF entero, usa Convertir.</p>
+          <h2>${t("pdf.drop")}</h2>
+          <p style="margin-top:10px">${t("pdf.dropHelp")}</p>
         </div>
-        <div class="empty-actions"><button class="btn primary" data-act="add">${ic("file-plus")}Elegir archivos</button></div>
+        <div class="empty-actions"><button class="btn primary" data-act="add">${ic("file-plus")}${t("chooseFiles")}</button></div>
       </div>
     </div>`;
 }
@@ -100,24 +101,24 @@ function toolsHTML() {
   const n = selected.size;
   const dis = n ? "" : "disabled";
   return html`
-    <span class="sel">${n ? plural(n, "seleccionada", "seleccionadas") : "Haz clic para seleccionar; Mayús o Ctrl para varias"}</span>
-    <button class="btn sm" data-act="rot-left" ${raw(dis)} title="Girar a la izquierda (Mayús+R)">${ic("rotate-ccw", 14)}Girar</button>
-    <button class="btn sm" data-act="rot-right" ${raw(dis)} title="Girar a la derecha (R)">${ic("rotate-cw", 14)}Girar</button>
-    <button class="btn sm danger" data-act="delete" ${raw(dis)} title="Quitar (Supr)">${ic("trash-2", 14)}Quitar</button>
+    <span class="sel">${n ? plural("pdf.selected", n) : t("pdf.selectionHelp")}</span>
+    <button class="btn sm" data-act="rot-left" ${raw(dis)} title="${t("pdf.rotateLeftShortcut")}">${ic("rotate-ccw", 14)}${t("rotate")}</button>
+    <button class="btn sm" data-act="rot-right" ${raw(dis)} title="${t("pdf.rotateRightShortcut")}">${ic("rotate-cw", 14)}${t("rotate")}</button>
+    <button class="btn sm danger" data-act="delete" ${raw(dis)} title="${t("pdf.removeShortcut")}">${ic("trash-2", 14)}${t("remove")}</button>
     <span class="sep"></span>
-    <button class="btn sm ghost" data-act="select-all">Seleccionar todo</button>
+    <button class="btn sm ghost" data-act="select-all">${t("selectAll")}</button>
     <span class="spacer"></span>
-    <button class="btn sm ghost" data-act="clear">Vaciar</button>`;
+    <button class="btn sm ghost" data-act="clear">${t("clear")}</button>`;
 }
 
 function footHTML() {
   const n = selected.size;
-  const label = saving ? "Guardando…" : mode === "single" ? "Guardar PDF" : mode === "each" ? `Guardar ${pages.length} PDF` : `Guardar ${pages.length} imágenes`;
+  const label = saving ? t("saving") : mode === "single" ? t("pdf.savePdf") : mode === "each" ? t("pdf.savePdfs", { count: pages.length }) : t("pdf.saveImages", { count: pages.length });
   return html`
-    <input class="input" data-name value="${name}" placeholder="${defaultName()}" spellcheck="false" aria-label="Nombre del archivo">
+    <input class="input" data-name value="${name}" placeholder="${defaultName()}" spellcheck="false" aria-label="${t("filename")}">
     ${raw(segmentedHTML("mode", MODES, mode))}
     <span class="spacer"></span>
-    ${n && n < pages.length ? raw(html`<button class="btn" data-act="save-selection" ${raw(saving ? "disabled" : "")}>Guardar solo ${plural(n, "página", "páginas")}</button>`) : ""}
+    ${n && n < pages.length ? raw(html`<button class="btn" data-act="save-selection" ${raw(saving ? "disabled" : "")}>${t("pdf.saveSelection", { pages: plural("count.pages", n) })}</button>`) : ""}
     <button class="btn primary" data-act="save" ${raw(saving ? "disabled" : "")}>${label}</button>`;
 }
 
@@ -135,16 +136,16 @@ function sheetStyle(p) {
 
 function pageHTML(p, i) {
   const d = docs[p.doc];
-  const src = d.image ? d.name : `${d.name} · p. ${p.page + 1}`;
+  const src = d.image ? d.name : t("pdf.pageTitle", { file: d.name, page: p.page + 1 });
   const img = p.img ? html`<img src="${p.img}" alt="">` : "";
   return html`
     <div class="page" data-uid="${p.uid}" draggable="true" aria-selected="${selected.has(p.uid)}">
       <div class="page-box">
         <div class="page-sheet${p.img ? "" : " loading"}" style="${sheetStyle(p)}">${raw(img)}</div>
         <div class="page-actions">
-          <button class="btn sm icon-only" data-act="p-rot-left" title="Girar a la izquierda">${ic("rotate-ccw", 14)}</button>
-          <button class="btn sm icon-only" data-act="p-rot-right" title="Girar a la derecha">${ic("rotate-cw", 14)}</button>
-          <button class="btn sm icon-only danger" data-act="p-delete" title="Quitar">${ic("x", 14)}</button>
+          <button class="btn sm icon-only" data-act="p-rot-left" title="${t("pdf.rotateLeft")}">${ic("rotate-ccw", 14)}</button>
+          <button class="btn sm icon-only" data-act="p-rot-right" title="${t("pdf.rotateRight")}">${ic("rotate-cw", 14)}</button>
+          <button class="btn sm icon-only danger" data-act="p-delete" title="${t("remove")}">${ic("x", 14)}</button>
         </div>
       </div>
       <div class="page-label"><span class="num">${String(i + 1).padStart(2, "0")}</span><span class="src" title="${d.path}">${src}</span></div>
@@ -171,7 +172,7 @@ function refreshPages() {
   grid.scrollTop = scroll;
   for (const el of $$(".page", grid)) observer.observe(el);
   const count = root.querySelector(".view-head .count");
-  if (count) count.textContent = `${plural(pages.length, "página", "páginas")} · ${plural(new Set(pages.map((p) => p.doc)).size, "documento", "documentos")}`;
+  if (count) count.textContent = `${plural("count.pages", pages.length)} · ${plural("count.documents", new Set(pages.map((p) => p.doc)).size)}`;
   refreshChrome();
 }
 
@@ -379,10 +380,10 @@ async function saveNow(onlySelection) {
 function onJob(job) {
   if (job.id !== saving) return;
   const button = root.querySelector('[data-act="save"]');
-  if (job.status === "running" && button && job.progress != null) button.textContent = `Guardando… ${Math.round(job.progress * 100)} %`;
+  if (job.status === "running" && button && job.progress != null) button.textContent = t("pdf.savingProgress", { percent: Math.round(job.progress * 100) });
   if (!["done", "error", "cancelled"].includes(job.status)) return;
   saving = null;
   refreshChrome();
-  if (job.status === "done") toast("Guardado", { action: "Mostrar", onAction: () => api.reveal(job.outputs[0]) });
+  if (job.status === "done") toast(t("saved"), { action: t("showResult"), onAction: () => api.reveal(job.outputs[0]) });
   else if (job.status === "error") toast(job.error, { error: true });
 }

@@ -1,10 +1,11 @@
+import { t } from "./i18n.js";
 // Marcador grande del porcentaje, detrás de la barra de la conversión: un panel luminoso con los
 // elementos apagados apenas visibles (como un marcador de verdad) y los encendidos en el color del texto.
 // Tres estilos: «paneles» (matriz de 5 × 7 casillas cuadradas), «segmentos» (siete segmentos) y «puntos»
 // (matriz de LED redondos). Formato fijo 88,88 %: las cifras no bailan al cambiar (al llegar a 100 se
 // rehace con una cifra más).
 const NS = "http://www.w3.org/2000/svg";
-export const PCT_STYLES = [["paneles", "Paneles"], ["segmentos", "Segmentos"], ["puntos", "Puntos"], ["ninguno", "Sin número"]];
+export const PCT_STYLES = [["paneles", t("progress.panels")], ["segmentos", t("progress.segments")], ["puntos", t("progress.dots")], ["ninguno", t("progress.noNumber")]];
 
 // Matriz de 5 × 7, filas de arriba abajo.
 const DOTS = {

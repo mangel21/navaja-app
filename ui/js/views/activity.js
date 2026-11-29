@@ -1,3 +1,4 @@
+import { t } from "../i18n.js";
 // Vista Actividad: todo lo que se ha hecho en esta sesión.
 import { api, on } from "../api.js";
 import { openResult, state } from "../state.js";
@@ -46,11 +47,11 @@ function render() {
   // morph: con trabajos en marcha se repinta varias veces por segundo; así los botones no se sustituyen bajo el ratón.
   morph(root, html`
     <header class="view-head">
-      <h1>Actividad</h1>
+      <h1>${t("activity")}</h1>
       <span class="spacer"></span>
-      ${finished ? raw(html`<button class="btn" data-act="clear">Quitar terminados</button>`) : ""}
+      ${finished ? raw(html`<button class="btn" data-act="clear">${t("activity.clear")}</button>`) : ""}
     </header>
-    ${raw(jobs.length ? html`<div class="activity">${raw(jobs.map(jobHTML).join(""))}</div>` : html`<div class="blank"><div><h2>Sin actividad todavía</h2><p>Aquí aparece cada conversión y descarga de esta sesión.</p></div></div>`)}`);
+    ${raw(jobs.length ? html`<div class="activity">${raw(jobs.map(jobHTML).join(""))}</div>` : html`<div class="blank"><div><h2>${t("activity.empty")}</h2><p>${t("activity.emptyDetail")}</p></div></div>`)}`);
 }
 
 function jobHTML(j) {
@@ -59,16 +60,16 @@ function jobHTML(j) {
   const to = j.target ?? op?.label ?? "";
   // En el historial, lo terminado va en contorno: el relleno blanco se reserva a lo que está en marcha.
   const tagState = j.status === "running" ? (j.progress == null ? "indeterminate" : "running") : j.status === "done" || j.status === "cancelled" ? "idle" : j.status;
-  const name = j.inputs.length > 1 ? `${basename(j.inputs[0])} y ${j.inputs.length - 1} más` : op?.kind === "url" ? j.title || j.inputs[0] : basename(j.inputs[0]);
+  const name = j.inputs.length > 1 ? t("activity.moreInputs", { first: basename(j.inputs[0]), more: j.inputs.length - 1 }) : op?.kind === "url" ? j.title || j.inputs[0] : basename(j.inputs[0]);
   const out = j.outputs.length ? j.outputs.map(basename).join(", ") : j.status === "error" ? j.error : j.message;
-  const status = j.status === "done" ? html`<div class="row-status ok">Listo</div>`
-    : j.status === "error" ? html`<div class="row-status err">Error</div>`
-    : j.status === "cancelled" ? html`<div class="row-status">Cancelado</div>`
-    : j.status === "queued" ? html`<div class="row-status">En cola</div>`
-    : html`<div class="row-status">${j.progress != null ? Math.round(j.progress * 100) + " %" : "En curso"}</div>`;
+  const status = j.status === "done" ? html`<div class="row-status ok">${t("done")}</div>`
+    : j.status === "error" ? html`<div class="row-status err">${t("error")}</div>`
+    : j.status === "cancelled" ? html`<div class="row-status">${t("cancelled")}</div>`
+    : j.status === "queued" ? html`<div class="row-status">${t("queued")}</div>`
+    : html`<div class="row-status">${j.progress != null ? Math.round(j.progress * 100) + " %" : t("running")}</div>`;
   const actions = j.status === "done" && j.outputs.length
-    ? html`<button class="btn sm ghost icon-only" data-act="open" data-job="${j.id}" title="Abrir">${ic("external-link", 15)}</button><button class="btn sm ghost icon-only" data-act="reveal" data-job="${j.id}" title="Mostrar en la carpeta">${ic("folder-open", 15)}</button>`
-    : ["queued", "running"].includes(j.status) ? html`<button class="btn sm ghost icon-only" data-act="cancel" data-job="${j.id}" title="Cancelar">${ic("circle-stop", 15)}</button>` : "";
+    ? html`<button class="btn sm ghost icon-only" data-act="open" data-job="${j.id}" title="${t("open")}">${ic("external-link", 15)}</button><button class="btn sm ghost icon-only" data-act="reveal" data-job="${j.id}" title="${t("reveal")}">${ic("folder-open", 15)}</button>`
+    : ["queued", "running"].includes(j.status) ? html`<button class="btn sm ghost icon-only" data-act="cancel" data-job="${j.id}" title="${t("cancel")}">${ic("circle-stop", 15)}</button>` : "";
   return html`
     <div class="job">
       ${raw(tagHTML(from, to, tagState, j.progress))}

@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Estado compartido entre vistas: catálogo de operaciones, ajustes y trabajos.
 import { api, on } from "./api.js";
 import { dirname } from "./util.js";
@@ -62,6 +63,6 @@ export async function chooseDestination(firstPath, { download = false } = {}) {
 export function destinationLabel({ download = false } = {}) {
   const s = state.settings;
   if (s.dest_mode === "folder" && s.dest_folder) return s.dest_folder;
-  if (s.dest_mode === "same") return download ? s.download_folder : "Junto al original";
-  return "Se elige al empezar";
+  if (s.dest_mode === "same") return download ? s.download_folder : t("destination.original");
+  return t("destination.askAtStart");
 }

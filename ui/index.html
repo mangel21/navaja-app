@@ -9,39 +9,39 @@
 </head>
 <body>
   <div class="app">
-    <nav class="rail" aria-label="Secciones">
+    <nav class="rail" data-i18n-aria-label="sections">
       <div class="brand">
         <svg class="brand-mark" width="24" height="24" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
         <span class="brand-name">Navaja</span>
       </div>
       <ul class="nav">
-        <li><button class="nav-item" data-view="convert"><span data-icon="repeat-2"></span><span>Convertir</span><kbd>1</kbd></button></li>
+        <li><button class="nav-item" data-view="convert"><span data-icon="repeat-2"></span><span data-i18n="convert"></span><kbd>1</kbd></button></li>
         <li><button class="nav-item" data-view="pdf"><span data-icon="files"></span><span>PDF</span><kbd>2</kbd></button></li>
-        <li><button class="nav-item" data-view="activity"><span data-icon="history"></span><span>Actividad</span><span class="nav-count" id="activity-count" hidden></span></button></li>
+        <li><button class="nav-item" data-view="activity"><span data-icon="history"></span><span data-i18n="activity"></span><span class="nav-count" id="activity-count" hidden></span></button></li>
       </ul>
       <div class="rail-foot">
         <button class="rail-license" id="rail-license" hidden></button>
-        <button class="nav-item" data-view="settings"><span data-icon="settings-2"></span><span>Ajustes</span></button>
-        <p class="rail-status" id="rail-status">Cargando motores…</p>
+        <button class="nav-item" data-view="settings"><span data-icon="settings-2"></span><span data-i18n="settings"></span></button>
+        <p class="rail-status" id="rail-status" data-i18n="engines.loading"></p>
       </div>
     </nav>
 
     <main class="stage">
-      <section class="view" id="view-convert" data-view="convert" aria-label="Convertir"></section>
-      <section class="view" id="view-pdf" data-view="pdf" aria-label="Editor de PDF" hidden></section>
-      <section class="view" id="view-activity" data-view="activity" aria-label="Actividad" hidden></section>
-      <section class="view" id="view-settings" data-view="settings" aria-label="Ajustes" hidden></section>
+      <section class="view" id="view-convert" data-view="convert" data-i18n-aria-label="convert"></section>
+      <section class="view" id="view-pdf" data-view="pdf" data-i18n-aria-label="pdf.editor" hidden></section>
+      <section class="view" id="view-activity" data-view="activity" data-i18n-aria-label="activity" hidden></section>
+      <section class="view" id="view-settings" data-view="settings" data-i18n-aria-label="settings" hidden></section>
     </main>
   </div>
 
   <div class="dropzone" id="dropzone" hidden>
     <div class="dropzone-frame">
-      <p class="dropzone-title" id="dropzone-title">Suelta para añadir</p>
-      <p class="dropzone-sub" id="dropzone-sub">Se queda todo en este ordenador</p>
+      <p class="dropzone-title" id="dropzone-title" data-i18n="drop.add"></p>
+      <p class="dropzone-sub" id="dropzone-sub" data-i18n="drop.privacy"></p>
     </div>
   </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/bootstrap.js"></script>
 </body>
 </html>

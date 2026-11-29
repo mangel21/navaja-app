@@ -1,3 +1,4 @@
+import { number, plural, t } from "../i18n.js";
 // Vista Convertir: lista de archivos a la izquierda, ajustes por tipo a la derecha.
 // Al pulsar Convertir, los archivos pasan a una tanda con su propia pestaña (progreso
 // total y visual) y la lista queda libre para preparar la siguiente, que espera en cola.
@@ -5,15 +6,15 @@ import { api, emit, on } from "../api.js";
 import { defaults, optionsHTML, readControl, segmentedHTML } from "../controls.js";
 import { createFlow } from "../flow.js";
 import { chooseDestination, destinationLabel, openResult, opsFor, saveSettings, state } from "../state.js";
-import { basename, fmtSize, html, ic, limiter, morph, plural, raw, tagHTML, toast } from "../util.js";
+import { basename, fmtSize, html, ic, limiter, morph, raw, tagHTML, toast } from "../util.js";
 
 const KIND_ORDER = ["image", "video", "audio", "pdf", "document", "data", "model3d"];
-const GROUP_TITLE = { image: "Imágenes", video: "Vídeos", audio: "Audio", pdf: "PDF", document: "Documentos", data: "Datos", model3d: "Modelos 3D" };
+const GROUP_TITLE = { image: t("kind.images"), video: t("kind.videos"), audio: t("kind.audio"), pdf: "PDF", document: t("kind.documents"), data: t("kind.data"), model3d: t("kind.models") };
 const DEFAULT_TARGET = { image: "jpg", video: "mp4", audio: "mp3", pdf: "jpg", document: "pdf", data: "xlsx", model3d: "stl" };
 const THUMB_CONTAIN = new Set(["audio", "model3d", "pdf"]);
-const NOUN = {
-  image: ["imagen", "imágenes"], video: ["vídeo", "vídeos"], audio: ["audio", "audios"], pdf: ["PDF", "PDF"],
-  document: ["documento", "documentos"], data: ["tabla", "tablas"], model3d: ["modelo 3D", "modelos 3D"],
+const COUNTS = {
+  image: "count.images", video: "count.videos", audio: "count.audio", pdf: "count.pdfs",
+  document: "count.documents", data: "count.tables", model3d: "count.models",
 };
 const PREVIEWS = 10;
 
@@ -59,7 +60,7 @@ export async function addPaths(paths) {
     .filter((i) => !known.has(i.path))
     .map((i) => ({ ...i, id: `r${++seq}`, status: "idle", progress: 0, meta: "", thumb: null, outputs: [], error: "", message: "" }));
   if (!fresh.length) {
-    if (infos.length) toast("Esos archivos ya están en la lista.");
+    if (infos.length) toast(t("convert.duplicates"));
     return;
   }
   rows.push(...fresh);
@@ -68,7 +69,7 @@ export async function addPaths(paths) {
   render();
   for (const r of fresh) loadDetails(r);
   const unknown = fresh.filter((r) => !r.kind).length;
-  if (unknown) toast(`${plural(unknown, "archivo no tiene", "archivos no tienen")} un formato compatible.`);
+  if (unknown) toast(plural("convert.unknownFiles", unknown));
 }
 
 function ensureGroup(kind) {
@@ -100,14 +101,14 @@ async function loadDetails(r) {
 
 /** null si la fila se puede procesar con el ajuste actual; si no, el motivo. */
 function blocker(r) {
-  if (!r.kind) return "Formato no compatible";
+  if (!r.kind) return t("convert.unsupported");
   const g = groups[r.kind];
-  if (!g) return "Motor no disponible (ver Ajustes)";
+  if (!g) return t("convert.engineMissing");
   const op = state.ops[g?.op];
-  if (!op) return "Sin operaciones";
-  if (op.accepts && !op.accepts.includes(r.ext)) return `${op.label} no admite .${r.ext}`;
+  if (!op) return t("convert.noOperations");
+  if (op.accepts && !op.accepts.includes(r.ext)) return t("convert.unsupportedExtension", { operation: op.label, extension: r.ext });
   const allowed = g.target && op.target_accepts?.[g.target];
-  if (allowed && !allowed.includes(r.ext)) return `No se puede pasar .${r.ext} a ${g.target.toUpperCase()}`;
+  if (allowed && !allowed.includes(r.ext)) return t("convert.unsupportedTarget", { extension: r.ext, format: g.target.toUpperCase() });
   return null;
 }
 
@@ -116,7 +117,7 @@ function unchangedReason(r) {
   if (g?.op === "video.convert" && ["mp4", "mov", "mkv"].includes(g.target)
       && r.ext === g.target && (g.opts.mode ?? "auto") === "auto"
       && !Number(g.opts.height || 0) && !g.opts.mute) {
-    return `Ya está en ${g.target.toUpperCase()} · Sin cambios`;
+    return t("convert.sameFormat", { format: g.target.toUpperCase() });
   }
   return null;
 }
@@ -134,13 +135,13 @@ function render() {
   const total = rows.reduce((n, r) => n + r.size, 0);
   root.innerHTML = html`
     <header class="view-head">
-      <h1>Convertir</h1>
-      ${rows.length && !b ? raw(html`<span class="count">${plural(rows.length, "archivo", "archivos")}</span>`) : ""}
+      <h1>${t("convert")}</h1>
+      ${rows.length && !b ? raw(html`<span class="count">${plural("count.files", rows.length)}</span>`) : ""}
       <span class="spacer"></span>
-      <button class="btn" data-act="add-files">${ic("file-plus")}Añadir archivos</button>
-      <button class="btn" data-act="add-folder">${ic("folder-plus")}Añadir carpeta</button>
+      <button class="btn" data-act="add-files">${ic("file-plus")}${t("addFiles")}</button>
+      <button class="btn" data-act="add-folder">${ic("folder-plus")}${t("addFolder")}</button>
     </header>
-    ${batches.length ? raw(html`<div class="tabs" role="tablist" aria-label="Conversiones">${raw(tabsHTML())}</div>`) : ""}
+    ${batches.length ? raw(html`<div class="tabs" role="tablist" aria-label="${t("conversions")}">${raw(tabsHTML())}</div>`) : ""}
     ${raw(b ? batchHTML(b) : rows.length ? workspaceHTML(total) : emptyHTML())}`;
   if (b) {
     flow = createFlow(root.querySelector(".flow"), b, { pctStyle: state.settings.pct_style ?? "paneles", layout: state.settings.flow_layout ?? "ramas", sweep: state.settings.flow_sweep ?? "glow" });
@@ -154,12 +155,12 @@ function workspaceHTML(total) {
       <div class="list-pane">
         <div class="list" role="list">${raw(rows.map(rowHTML).join(""))}</div>
         <div class="list-foot">
-          <span>${plural(rows.length, "archivo", "archivos")} · ${fmtSize(total)}</span>
+          <span>${plural("count.files", rows.length)} · ${fmtSize(total)}</span>
           <span class="spacer"></span>
-          <button class="btn sm ghost" data-act="clear-all">Vaciar lista</button>
+          <button class="btn sm ghost" data-act="clear-all">${t("convert.clearFiles")}</button>
         </div>
       </div>
-      <aside class="inspector" aria-label="Ajustes de salida">${raw(inspectorHTML())}</aside>
+      <aside class="inspector" aria-label="${t("convert.outputSettings")}">${raw(inspectorHTML())}</aside>
     </div>`;
 }
 
@@ -205,15 +206,15 @@ function rowStatus(r) {
   if (r.status === "error") return html`<div class="row-status err" title="${r.error}">${r.error}</div>`;
   if (r.status === "done") {
     const out = r.outputs[0] ? basename(r.outputs[0]) : "";
-    const summary = r.message && r.message !== "Listo" ? r.message : `Listo${out ? " · " + out : ""}`;
+    const summary = r.message && r.message !== t("done") ? r.message : (out ? t("convert.doneOutput", { file: out }) : t("done"));
     return html`<div class="row-status ok" title="${r.outputs.join("\n")}">${summary}</div>`;
   }
   if (r.status === "running") {
     const pct = r.progress == null ? "" : `${Math.round(r.progress * 100)} %`;
     return html`<div class="row-status" title="${r.message}">${[pct, r.message].filter(Boolean).join(" · ")}</div>`;
   }
-  if (r.status === "queued") return html`<div class="row-status">En cola</div>`;
-  if (r.status === "cancelled") return html`<div class="row-status">Cancelado</div>`;
+  if (r.status === "queued") return html`<div class="row-status">${t("queued")}</div>`;
+  if (r.status === "cancelled") return html`<div class="row-status">${t("cancelled")}</div>`;
   if (why) return html`<div class="row-status">${why}</div>`;
   const unchanged = r.batch ? null : unchangedReason(r);
   if (unchanged) return html`<div class="row-status">${unchanged}</div>`;
@@ -221,15 +222,15 @@ function rowStatus(r) {
 }
 
 function rowActions(r) {
-  if (isBusy(r)) return html`<button class="btn sm ghost icon-only keep" data-act="cancel" title="Cancelar">${ic("circle-stop", 15)}</button>`;
+  if (isBusy(r)) return html`<button class="btn sm ghost icon-only keep" data-act="cancel" title="${t("cancel")}">${ic("circle-stop", 15)}</button>`;
   if (r.status === "done" && r.outputs.length) {
-    return html`<button class="btn sm ghost icon-only keep" data-act="open" title="Abrir">${ic("external-link", 15)}</button>
-      <button class="btn sm ghost icon-only keep" data-act="reveal" title="Mostrar en la carpeta">${ic("folder-open", 15)}</button>`;
+    return html`<button class="btn sm ghost icon-only keep" data-act="open" title="${t("open")}">${ic("external-link", 15)}</button>
+      <button class="btn sm ghost icon-only keep" data-act="reveal" title="${t("reveal")}">${ic("folder-open", 15)}</button>`;
   }
   if (r.batch) return "";
-  const listen = r.kind === "audio" ? html`<button class="btn sm ghost icon-only" data-act="listen" title="Escuchar en Navaja">${ic("play", 15)}</button>`
-    : r.kind === "image" ? html`<button class="btn sm ghost icon-only" data-act="listen" title="Ver en Navaja">${ic("eye", 15)}</button>` : "";
-  return html`${raw(listen)}<button class="btn sm ghost icon-only" data-act="remove" title="Quitar de la lista">${ic("x", 15)}</button>`;
+  const listen = r.kind === "audio" ? html`<button class="btn sm ghost icon-only" data-act="listen" title="${t("convert.listen")}">${ic("play", 15)}</button>`
+    : r.kind === "image" ? html`<button class="btn sm ghost icon-only" data-act="listen" title="${t("convert.view")}">${ic("eye", 15)}</button>` : "";
+  return html`${raw(listen)}<button class="btn sm ghost icon-only" data-act="remove" title="${t("convert.remove")}">${ic("x", 15)}</button>`;
 }
 
 function patchRow(r) {
@@ -259,10 +260,10 @@ function inspectorHTML() {
   const running = batches.some((b) => batchStats(b).status !== "done");
   const body = kinds.map(groupHTML).join("");
   return html`
-    <div class="inspector-body">${raw(body || html`<div class="group"><p class="group-desc">Ningún archivo de la lista tiene un formato compatible.</p></div>`)}</div>
+    <div class="inspector-body">${raw(body || html`<div class="group"><p class="group-desc">${t("convert.noSupportedFiles")}</p></div>`)}</div>
     <div class="inspector-foot">
-      <div class="dest"><span>Destino</span><span class="path" title="${destinationLabel()}">${destinationLabel()}</span><button class="link" data-act="settings">Cambiar</button></div>
-      <button class="btn primary big" data-act="start" ${raw(pending ? "" : "disabled")}>${pending ? `${running ? "Poner en cola" : "Convertir"} ${plural(pending, "archivo", "archivos")}` : "Nada pendiente"}</button>
+      <div class="dest"><span>${t("destination")}</span><span class="path" title="${destinationLabel()}">${destinationLabel()}</span><button class="link" data-act="settings">${t("change")}</button></div>
+      <button class="btn primary big" data-act="start" ${raw(pending ? "" : "disabled")}>${pending ? t(running ? "convert.queueCount" : "convert.startCount", { files: plural("count.files", pending) }) : t("convert.nothingPending")}</button>
     </div>`;
 }
 
@@ -280,13 +281,13 @@ function groupHTML(kind) {
       const usable = !allowed || [...exts].some((e) => allowed.includes(e));
       return html`<button class="chip" data-target="${t}" data-kind="${kind}" aria-pressed="${t === g.target}" ${raw(usable ? "" : "disabled")}>${t}</button>`;
     });
-    chips = html`<div class="field"><div class="field-label"><span>Formato de salida</span></div><div class="chips">${raw(buttons.join(""))}</div></div>`;
+    chips = html`<div class="field"><div class="field-label"><span>${t("outputFormat")}</span></div><div class="chips">${raw(buttons.join(""))}</div></div>`;
   }
   const blocked = members.filter((r) => blocker(r)).length;
   const warn = blocked
-    ? html`<p class="warn">${ic("triangle-alert", 14)}<span>${plural(blocked, "archivo no admite", "archivos no admiten")} esta operación y se saltará${blocked === 1 ? "" : "n"}.</span></p>`
+    ? html`<p class="warn">${ic("triangle-alert", 14)}<span>${plural("convert.blocked", blocked)}</span></p>`
     : "";
-  const batchNote = op.batch === "all" && members.length > 1 ? html`<p class="field-help" style="margin-top:12px">Se unen en el orden de la lista.</p>` : "";
+  const batchNote = op.batch === "all" && members.length > 1 ? html`<p class="field-help" style="margin-top:12px">${t("convert.mergeOrder")}</p>` : "";
   return html`
     <section class="group" data-kind="${kind}">
       <div class="group-head"><h2>${GROUP_TITLE[kind] ?? kind}</h2><span class="n">${members.length}</span></div>
@@ -327,18 +328,18 @@ function emptyHTML() {
     <div class="empty">
       <div class="empty-drop">
         <div>
-          <h2>Arrastra archivos aquí</h2>
+          <h2>${t("convert.drop")}</h2>
           <p style="margin-top:10px">${busy
-            ? "Lo que añadas ahora se pone en cola detrás de las conversiones en marcha. Puedes seguirlas en sus pestañas."
-            : "Fotos, vídeos, audio, PDF, documentos, hojas de cálculo o modelos 3D. Todo se convierte en este ordenador, sin subir nada."}</p>
+            ? t("convert.queueHelp")
+            : t("convert.dropHelp")}</p>
         </div>
         <div class="empty-actions">
-          <button class="btn primary" data-act="add-files">${ic("file-plus")}Elegir archivos</button>
-          <button class="btn" data-act="add-folder">${ic("folder-plus")}Elegir carpeta</button>
+          <button class="btn primary" data-act="add-files">${ic("file-plus")}${t("chooseFiles")}</button>
+          <button class="btn" data-act="add-folder">${ic("folder-plus")}${t("chooseFolder")}</button>
         </div>
       </div>
       <dl class="spec">
-        <div class="spec-head"><span>Tipo</span><span>Entra</span><span>Sale</span></div>
+        <div class="spec-head"><span>${t("fileType")}</span><span>${t("inputFormats")}</span><span>${t("outputFormats")}</span></div>
         ${raw(lines.join(""))}
       </dl>
     </div>`;
@@ -364,7 +365,7 @@ function batchStats(b) {
 
 function fmtSpan(ms) {
   const min = Math.round(ms / 60000);
-  if (ms < 45000) return "menos de un minuto";
+  if (ms < 45000) return t("convert.underMinute");
   if (min < 60) return `${min} min`;
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
 }
@@ -372,28 +373,28 @@ function fmtSpan(ms) {
 function etaText(b, st) {
   if (!b.started) return "";
   const elapsed = Date.now() - b.started;
-  if (st.fraction < 0.02 || elapsed < 4000) return "Calculando el tiempo…";
+  if (st.fraction < 0.02 || elapsed < 4000) return t("convert.estimating");
   const left = (elapsed * (1 - st.fraction)) / st.fraction;
-  return left < 45000 ? "Queda menos de un minuto" : `Quedan unos ${fmtSpan(left)}`;
+  return left < 45000 ? t("convert.underMinuteLeft") : t("convert.timeLeft", { duration: fmtSpan(left) });
 }
 
 function tabMeta(st) {
-  if (st.status === "queued") return "En cola";
+  if (st.status === "queued") return t("queued");
   if (st.status === "running") return `${Math.floor(st.fraction * 100)} %`;
-  if (st.error && !st.done) return "Error";
-  if (st.error) return `${st.error} con error`;
-  if (!st.done) return "Cancelada";
-  return "Lista";
+  if (st.error && !st.done) return t("error");
+  if (st.error) return t("convert.errorCount", { count: st.error });
+  if (!st.done) return t("convert.batchCanceled");
+  return t("convert.batchDone");
 }
 
 function tabsHTML() {
-  const fresh = rows.length ? html`<span class="tab-meta">${rows.length.toLocaleString("es-ES")}</span>` : "";
-  const tabs = [html`<button class="tab" role="tab" data-tab="new" aria-selected="${active === "new"}">${ic("plus", 14)}<span class="tab-title">Nueva</span>${raw(fresh)}</button>`];
+  const fresh = rows.length ? html`<span class="tab-meta">${number(rows.length)}</span>` : "";
+  const tabs = [html`<button class="tab" role="tab" data-tab="new" aria-selected="${active === "new"}">${ic("plus", 14)}<span class="tab-title">${t("convert.new")}</span>${raw(fresh)}</button>`];
   for (const b of batches) {
     const st = batchStats(b);
     const tone = st.status === "done" ? (st.error ? " err" : st.done ? " ok" : "") : "";
     const close = st.status === "done"
-      ? html`<span class="tab-close" data-act="close-batch" data-batch="${b.id}" role="button" aria-label="Cerrar pestaña" title="Cerrar">${ic("x", 13)}</span>`
+      ? html`<span class="tab-close" data-act="close-batch" data-batch="${b.id}" role="button" aria-label="${t("convert.closeBatch")}" title="${t("close")}">${ic("x", 13)}</span>`
       : "";
     tabs.push(html`<button class="tab" role="tab" data-tab="${b.id}" data-state="${st.status}" aria-selected="${active === b.id}" style="--p:${st.fraction.toFixed(4)}"><span class="tab-title" title="${b.title}">${b.title}</span><span class="tab-meta${tone}">${tabMeta(st)}</span>${raw(close)}<span class="tab-bar"></span></button>`);
   }
@@ -419,11 +420,11 @@ function batchHTML(b) {
 
 function batchActions(b, st) {
   const out = [];
-  if (st.status !== "done") out.push(html`<button class="btn" data-act="cancel-batch">${ic("circle-stop", 15)}Cancelar todo</button>`);
+  if (st.status !== "done") out.push(html`<button class="btn" data-act="cancel-batch">${ic("circle-stop", 15)}${t("convert.cancelAll")}</button>`);
   const retry = st.error + st.cancelled;
-  if (st.status === "done" && retry) out.push(html`<button class="btn" data-act="retry-batch">${ic("rotate-cw", 15)}Reintentar ${plural(retry, "archivo", "archivos")}</button>`);
-  if (b.first) out.push(html`<button class="btn" data-act="reveal-batch">${ic("folder-open", 15)}Mostrar en la carpeta</button>`);
-  if (st.status === "done") out.push(html`<button class="btn ghost" data-act="close-batch" data-batch="${b.id}">Cerrar</button>`);
+  if (st.status === "done" && retry) out.push(html`<button class="btn" data-act="retry-batch">${ic("rotate-cw", 15)}${t("convert.retryCount", { files: plural("count.files", retry) })}</button>`);
+  if (b.first) out.push(html`<button class="btn" data-act="reveal-batch">${ic("folder-open", 15)}${t("reveal")}</button>`);
+  if (st.status === "done") out.push(html`<button class="btn ghost" data-act="close-batch" data-batch="${b.id}">${t("close")}</button>`);
   return out.join("");
 }
 
@@ -448,16 +449,16 @@ function refreshChrome() {
     if (el && el.textContent !== text) el.textContent = text;
   };
   set("pct", String(Math.floor(st.fraction * 100)));
-  set("count", `${st.finished.toLocaleString("es-ES")} de ${plural(b.rows.length, "archivo", "archivos")}`);
+  set("count", t("convert.count", { finished: st.finished, total: plural("count.files", b.rows.length) }));
   let sub;
-  if (st.status === "queued") sub = "En cola: empieza en cuanto quede sitio libre";
-  else if (st.status === "running") sub = [etaText(b, st), st.error ? `${st.error} con error` : ""].filter(Boolean).join(" · ");
+  if (st.status === "queued") sub = t("convert.queueHelpShort");
+  else if (st.status === "running") sub = [etaText(b, st), st.error ? t("convert.errorCount", { count: st.error }) : ""].filter(Boolean).join(" · ");
   else {
     sub = [
-      st.done ? plural(st.done, "listo", "listos") : "",
-      st.error ? `${st.error} con error` : "",
-      st.cancelled ? plural(st.cancelled, "cancelado", "cancelados") : "",
-      b.finished && b.started ? `en ${fmtSpan(b.finished - b.started)}` : "",
+      st.done ? plural("convert.doneCount", st.done) : "",
+      st.error ? t("convert.errorCount", { count: st.error }) : "",
+      st.cancelled ? plural("convert.canceledCount", st.cancelled) : "",
+      b.finished && b.started ? t("convert.elapsed", { duration: fmtSpan(b.finished - b.started) }) : "",
     ].filter(Boolean).join(" · ");
   }
   set("sub", sub);
@@ -474,7 +475,7 @@ function refreshChrome() {
 
 function batchTitle(list) {
   const kinds = [...new Set(list.map((r) => r.kind))];
-  const what = kinds.length === 1 ? plural(list.length, ...NOUN[kinds[0]]) : plural(list.length, "archivo", "archivos");
+  const what = plural((kinds.length === 1 && COUNTS[kinds[0]]) || "count.files", list.length);
   const targets = [...new Set(list.map((r) => r.to))];
   if (targets.length !== 1) return what;
   const op = state.ops[groups[kinds[0]]?.op];
@@ -596,9 +597,9 @@ function onClick(e) {
 
 function refreshCount() {
   const count = root.querySelector(".view-head .count");
-  if (count) count.textContent = plural(rows.length, "archivo", "archivos");
+  if (count) count.textContent = plural("count.files", rows.length);
   const foot = root.querySelector(".list-foot span");
-  if (foot) foot.textContent = `${plural(rows.length, "archivo", "archivos")} · ${fmtSize(rows.reduce((n, r) => n + r.size, 0))}`;
+  if (foot) foot.textContent = `${plural("count.files", rows.length)} · ${fmtSize(rows.reduce((n, r) => n + r.size, 0))}`;
   const tabs = root.querySelector(".tabs");
   if (tabs) morph(tabs, tabsHTML());
 }
@@ -702,9 +703,9 @@ function finishBatch(b, job) {
   const { done, failed, first } = b;
   const who = batches.length > 1 ? `${b.title}: ` : "";
   if (done && state.settings.open_when_done && first) api.reveal(first);
-  if (failed && !done) toast(`${who}no se ha podido convertir ${plural(failed, "archivo", "archivos")}. Mira el motivo en su pestaña.`, { error: true });
+  if (failed && !done) toast(t("convert.failedBatch", { batch: who, files: plural("count.files", failed) }), { error: true });
   else if (done) {
-    const msg = failed ? `${plural(done, "archivo listo", "archivos listos")}, ${failed} con error` : plural(done, "archivo listo", "archivos listos");
-    toast(who + msg, first ? { action: "Mostrar", onAction: () => api.reveal(first) } : {});
+    const msg = failed ? t("convert.mixedResult", { ready: plural("convert.filesReady", done), failed }) : plural("convert.filesReady", done);
+    toast(who + msg, first ? { action: t("showResult"), onAction: () => api.reveal(first) } : {});
   }
 }
