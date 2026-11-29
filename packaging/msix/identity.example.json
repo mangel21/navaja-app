@@ -1,0 +1,7 @@
+{
+  "_comentario": "Copia este archivo como identity.json y pega los valores de Partner Center (Gestión de producto > Identidad de producto). No son secretos.",
+  "name": "12345MiguelAngel.Navaja",
+  "publisher": "CN=00000000-0000-0000-0000-000000000000",
+  "publisherDisplayName": "Tu nombre público de editor",
+  "displayName": "Navaja"
+}

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plantilla del manifiesto MSIX de Navaja. NO es válida tal cual: packaging/build_msix.ps1 sustituye los
+  marcadores {{...}} y deja el resultado en el diseño del paquete.
+
+  {{IDENTITY_NAME}}           Partner Center > Gestión de producto > Identidad de producto > Package/Identity/Name
+  {{PUBLISHER}}               ... > Package/Identity/Publisher (empieza por CN=)
+  {{PUBLISHER_DISPLAY_NAME}}  ... > Package/Properties/PublisherDisplayName
+  {{DISPLAY_NAME}}            el nombre reservado de la app (debe coincidir con el reservado en Partner Center)
+  {{VERSION}}                 brand.VERSION en formato x.y.z.0 (la Store reserva el cuarto número: siempre 0)
+
+  Los tres primeros se guardan en packaging/msix/identity.json (ver identity.example.json). Detalles en docs/STORE.md.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 desktop4 rescap">
+
+  <Identity Name="{{IDENTITY_NAME}}"
+            Publisher="{{PUBLISHER}}"
+            Version="{{VERSION}}"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>{{DISPLAY_NAME}}</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Convert files and edit PDFs on your PC. Nothing is uploaded.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- El primero es el idioma por defecto del paquete. -->
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="es-ES" />
+  </Resources>
+
+  <Applications>
+    <!-- SupportsMultipleInstances lo exige el alias de consola; Navaja ya decide sola su instancia unica (main.py). -->
+    <Application Id="Navaja" Executable="Navaja.exe" EntryPoint="Windows.FullTrustApplication"
+                 desktop4:SupportsMultipleInstances="true">
+      <uap:VisualElements
+        DisplayName="{{DISPLAY_NAME}}"
+        Description="Convert files and edit PDFs on your PC. Nothing is uploaded."
+        BackgroundColor="#0b0b0c"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" ShortName="Navaja" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0b0b0c" />
+      </uap:VisualElements>
+
+      <!-- Sin asociaciones de archivo ni clic derecho (ver docs/STORE.md). -->
+      <!--CLI_ALIAS_BEGIN-->
+      <Extensions>
+        <!-- «navaja-cli» desde cualquier terminal: alias de ejecución de la app. -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="navaja-cli.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias desktop4:Subsystem="console">
+            <uap5:ExecutionAlias Alias="navaja-cli.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+      <!--CLI_ALIAS_END-->
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
