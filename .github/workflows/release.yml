@@ -6,6 +6,7 @@ on:
       - 'v*'
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
@@ -22,9 +23,14 @@ jobs:
         shell: pwsh
         run: |
           $version = python -c "from navaja.brand import VERSION; print(VERSION)"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$') {
+            throw 'No se pudo leer la versión de Navaja.'
+          }
           if ($env:GITHUB_REF_NAME -ne "v$version") {
             throw "La etiqueta $env:GITHUB_REF_NAME no coincide con v$version."
           }
+          "NAVAJA_VERSION=$version" >> $env:GITHUB_ENV
+          "NAVAJA_BUILD_DIR=$(Join-Path $env:LOCALAPPDATA 'NavajaBuild')" >> $env:GITHUB_ENV
 
       - name: Instalar Inno Setup si falta
         shell: pwsh
@@ -36,45 +42,130 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
-      - name: Compilar instalador y portátil
+      - name: Compilar los ejecutables de Navaja
         env:
           NAVAJA_FFMPEG_BINARY_MIRROR: ${{ vars.NAVAJA_FFMPEG_BINARY_MIRROR }}
         shell: pwsh
-        run: ./packaging/build.ps1 -RequireInstaller -PythonExe (Get-Command python.exe).Source
+        run: ./packaging/build.ps1 -Stage Application -PythonExe (Get-Command python.exe).Source
 
-      # Firma opcional del instalador. Importar primero el certificado en
-      # Cert:\CurrentUser\My y configurar SignTool del SDK de Windows en PATH.
-      # - name: Firmar instalador y renovar su SHA-256
-      #   shell: pwsh
-      #   env:
-      #     SIGNING_THUMBPRINT: ${{ secrets.SIGNING_THUMBPRINT }}
-      #   run: |
-      #     $version = $env:GITHUB_REF_NAME.Substring(1)
-      #     $setup = Get-Item (Join-Path $env:LOCALAPPDATA "NavajaBuild/artifacts/Navaja-$version-setup.exe")
-      #     signtool sign /sha1 $env:SIGNING_THUMBPRINT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $setup.FullName
-      #     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      #     $hash = (Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-      #     "$hash  $($setup.Name)" | Set-Content -LiteralPath "$($setup.FullName).sha256" -Encoding ascii
-      # Si también se firman los binarios portátiles, firmarlos en build.ps1
-      # justo después de PyInstaller, antes de crear el ZIP y el instalador.
+      - name: Detectar si SignPath está configurado
+        id: signing
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          $enabled = $env:SIGNPATH_API_TOKEN -and $env:SIGNPATH_ORGANIZATION_ID -and
+            $env:SIGNPATH_PROJECT_SLUG -and $env:SIGNPATH_SIGNING_POLICY_SLUG
+          "enabled=$($enabled.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - name: Preparar los ejecutables para SignPath
+        if: steps.signing.outputs.enabled == 'true'
+        id: unsigned-app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: navaja-ejecutables-sin-firma
+          path: |
+            ${{ env.NAVAJA_BUILD_DIR }}/dist/Navaja/Navaja.exe
+            ${{ env.NAVAJA_BUILD_DIR }}/dist/Navaja/navaja-cli.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Firmar Navaja.exe y navaja-cli.exe
+        if: steps.signing.outputs.enabled == 'true'
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: navaja-executables
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(env.NAVAJA_VERSION) }}
+          wait-for-completion: true
+          output-artifact-directory: ${{ runner.temp }}/navaja-signed-app
+
+      - name: Verificar y colocar los ejecutables firmados
+        if: steps.signing.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          foreach ($name in 'Navaja.exe', 'navaja-cli.exe') {
+            $signed = Join-Path $env:RUNNER_TEMP "navaja-signed-app/$name"
+            if ((Get-AuthenticodeSignature -LiteralPath $signed).Status -ne 'Valid') {
+              throw "Firma de Authenticode inválida: $name"
+            }
+            Copy-Item -LiteralPath $signed -Destination "$env:NAVAJA_BUILD_DIR/dist/Navaja/$name"
+          }
+
+      # Alternativa para un titular de Azure con perfil Public Trust: Azure/artifact-signing-action@v2.
+      # Sustituye los pasos de SignPath por dos invocaciones de la acción de Azure.
+      # Usa endpoint, signing-account-name, certificate-profile-name y files.
+      # Firma primero los dos EXE de dist/Navaja; tras «Crear instalador», firma el EXE de artifacts.
+
+      - name: Crear instalador y portátil
+        shell: pwsh
+        run: ./packaging/build.ps1 -Stage Packages -RequireInstaller
+
+      - name: Preparar el instalador para SignPath
+        if: steps.signing.outputs.enabled == 'true'
+        id: unsigned-setup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: navaja-installer-sin-firma
+          path: ${{ env.NAVAJA_BUILD_DIR }}/artifacts/Navaja-${{ env.NAVAJA_VERSION }}-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Firmar el instalador
+        if: steps.signing.outputs.enabled == 'true'
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: navaja-setup
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(env.NAVAJA_VERSION) }}
+          wait-for-completion: true
+          output-artifact-directory: ${{ runner.temp }}/navaja-signed-setup
+
+      - name: Verificar y colocar el instalador firmado
+        if: steps.signing.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $name = "Navaja-$env:NAVAJA_VERSION-setup.exe"
+          $signed = Join-Path $env:RUNNER_TEMP "navaja-signed-setup/$name"
+          if ((Get-AuthenticodeSignature -LiteralPath $signed).Status -ne 'Valid') {
+            throw "Firma de Authenticode inválida: $name"
+          }
+          Copy-Item -LiteralPath $signed -Destination "$env:NAVAJA_BUILD_DIR/artifacts/$name"
+
+      - name: Calcular SHA-256 de los paquetes finales
+        shell: pwsh
+        run: ./packaging/build.ps1 -Stage Checksums -RequireInstaller
 
       - name: Preparar las fuentes correspondientes de FFmpeg
         shell: pwsh
         env:
           NAVAJA_FFMPEG_CACHE_MIRROR: ${{ vars.NAVAJA_FFMPEG_CACHE_MIRROR }}
         run: |
-          $version = python -c 'from navaja.brand import VERSION; print(VERSION)'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild'
-          python packaging/ffmpeg_sources.py --version $version --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
+          $dir = $env:NAVAJA_BUILD_DIR
+          python packaging/ffmpeg_sources.py --version $env:NAVAJA_VERSION --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
 
       - name: Adjuntar archivos a un borrador
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = $env:GITHUB_REF_NAME.Substring(1)
-          $dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild/artifacts'
+          $version = $env:NAVAJA_VERSION
+          $dir = Join-Path $env:NAVAJA_BUILD_DIR 'artifacts'
           $setup = Join-Path $dir "Navaja-$version-setup.exe"
           $portable = Join-Path $dir "Navaja-$version-portable.zip"
           $sources = Join-Path $dir "Navaja-$version-ffmpeg-sources.zip"

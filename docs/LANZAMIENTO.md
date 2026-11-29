@@ -49,15 +49,20 @@ Conserva los archivos verificados de `ffmpeg-lock.json` en la caché local. El a
 
 ## 3. Firma de código
 
-Sin firma, Windows SmartScreen enseña «Windows protegió su PC» al abrir el instalador hasta que el programa gana
-reputación. Se puede vender así al principio, pero quita ventas. Opciones, de más barata a más cara:
-- **SignPath Foundation**: firma gratuita para proyectos de código abierto (hay que solicitarla; el repositorio
-  tiene que ser público).
-- **Trusted Signing de Microsoft (Azure)**: suscripción mensual baja; comprueba si ya admite particulares de
-  tu país y cómo se llama ahora el servicio.
-- Certificado OV de una autoridad (Certum, Sectigo…), en token físico o en la nube.
+La firma está preparada con SignPath Foundation. El programa de código abierto usa un certificado de la fundación y requiere su aprobación. Microsoft ofrece [Artifact Signing, antes Trusted Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart), con certificado Public Trust para organizaciones de la UE. Para particulares, Microsoft limita ese certificado a Estados Unidos y Canadá.
 
-El paso de firma ya está preparado en `.github/workflows/release.yml`; se activa al añadir el secreto.
+1. Cuando hayas publicado una primera versión y el código se pueda revisar, presenta el [formulario de SignPath Foundation](https://signpath.org/apply). Facilita el repositorio, la descarga, la licencia AGPL-3.0 y el flujo de GitHub Actions. Activa MFA y prepara la política de firma con los responsables y el enlace a privacidad para la portada y la página de descargas, según las [condiciones de la fundación](https://signpath.org/terms).
+2. Tras la aprobación, vincula el proyecto con GitHub.com como *Trusted Build System*. Crea una política de firma de producción con el certificado de la fundación y aprobación manual. Crea dos configuraciones de artefacto en el proyecto: `navaja-executables` con el XML de `packaging/signpath-app.xml` y `navaja-setup` con el de `packaging/signpath-setup.xml`. [Integración con GitHub Actions](https://docs.signpath.io/trusted-build-systems/github)
+3. En SignPath, crea un usuario de CI con permiso para solicitar firmas en esa política y genera su token de API. En GitHub, abre **Settings → Secrets and variables → Actions → New repository secret** y guarda estos cuatro valores:
+
+   | Secreto | Valor |
+   | --- | --- |
+   | `SIGNPATH_API_TOKEN` | Token de API del usuario de CI |
+   | `SIGNPATH_ORGANIZATION_ID` | ID de organización de SignPath |
+   | `SIGNPATH_PROJECT_SLUG` | Slug del proyecto de Navaja |
+   | `SIGNPATH_SIGNING_POLICY_SLUG` | Slug de la política de producción |
+
+4. En una compilación lanzada por una etiqueta `v<versión>`, aprueba las dos solicitudes en SignPath cuando aparezcan. La primera firma los dos ejecutables antes de crear el portátil y el instalador. La segunda firma el instalador. El flujo verifica las firmas y calcula los SHA-256 de los archivos finales. Con los secretos incompletos, la compilación genera artefactos sin firma.
 
 ## 4. Publicar la versión
 
