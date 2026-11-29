@@ -5,9 +5,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from navaja import brand  # noqa: E402
+
 
 @unittest.skipUnless(sys.platform == "win32", "Integración con Windows")
 class TaskbarTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import pythoncom
+
+        pythoncom.CoInitialize()
+
     def assert_identity(self, store):
         from win32com.propsys import pscon
         from navaja import winshell
@@ -16,7 +25,7 @@ class TaskbarTests(unittest.TestCase):
             (pscon.PKEY_AppUserModel_ID, winshell.APP_ID),
             (pscon.PKEY_AppUserModel_RelaunchIconResource, f"{winshell.ICON},0"),
             (pscon.PKEY_AppUserModel_RelaunchDisplayNameResource, "Navaja"),
-            (pscon.PKEY_AppUserModel_RelaunchCommand, subprocess.list2cmdline([winshell.pythonw(), str(winshell.MAIN)])),
+            (pscon.PKEY_AppUserModel_RelaunchCommand, subprocess.list2cmdline(brand.launch_command())),
         ]:
             self.assertEqual(store.GetValue(key).GetValue(), value)
 
@@ -32,7 +41,7 @@ class TaskbarTests(unittest.TestCase):
             link = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
             link.QueryInterface(pythoncom.IID_IPersistFile).Load(str(path))
             self.assert_identity(link.QueryInterface(propsys.IID_IPropertyStore))
-            self.assertEqual(link.GetArguments(), f'"{winshell.MAIN}"')
+            self.assertEqual(link.GetArguments(), subprocess.list2cmdline(brand.launch_command()[1:]))
             self.assertEqual(link.GetIconLocation(), (str(winshell.ICON), 0))
 
     def test_window_has_the_same_pinning_properties(self):

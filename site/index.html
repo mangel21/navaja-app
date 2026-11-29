@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Navaja · Conversor de archivos y editor de PDF local para Windows</title>
+  <meta name="description" content="Convierte fotos, vídeos, audio, documentos, tablas y modelos 3D, edita PDF y úsalo también desde el móvil. Todo en tu ordenador, sin subir nada.">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="assets/navaja.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Navaja, inicio">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span class="brand-name">Navaja</span>
+      </a>
+      <nav class="site-nav" aria-label="Principal">
+        <a class="nav-link" href="#funciones">Funciones</a>
+        <a class="nav-link" href="movil.html">Móvil</a>
+        <a class="nav-link" href="#comprar">Precio</a>
+        <a class="nav-link" href="https://github.com/mangel21/navaja-app">Código</a>
+      </nav>
+      <a class="btn primary sm header-cta" href="#comprar">Comprar</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Windows 10 y 11 (64 bits) · Código abierto AGPL-3.0 · Procesamiento local</p>
+        <h1>Convierte archivos y edita PDF sin subirlos a ninguna web.</h1>
+        <p class="hero-lead">Navaja reúne en una sola aplicación para Windows lo que hoy haces en páginas sueltas como iLovePDF o CloudConvert. Cambia de formato fotos, vídeos, audio, documentos, hojas de cálculo y modelos 3D, edita páginas de PDF y contrólalo también desde el móvil.</p>
+
+        <div class="btn-row hero-actions">
+          <a class="btn primary" href="#comprar">Comprar · 19 €</a>
+          <a class="btn" href="https://github.com/mangel21/navaja-app/releases/latest">Descargar prueba</a>
+        </div>
+        <p class="hero-note">Pago único (precio provisional). Sin cuenta ni suscripción. La prueba tiene todas las funciones.</p>
+
+        <div class="tag-strip hero-tags" aria-label="Ejemplos de conversiones">
+          <span class="tag" data-state="done"><span class="tag-fill" aria-hidden="true"></span><span class="tag-text"><span class="from">HEIC</span> &rarr; JPG</span></span>
+          <span class="tag" data-state="running"><span class="tag-fill" style="--p: 0.68" aria-hidden="true"></span><span class="tag-text"><span class="from">MOV</span> &rarr; MP4</span></span>
+          <span class="tag" data-state="done"><span class="tag-fill" aria-hidden="true"></span><span class="tag-text"><span class="from">PDF</span> &rarr; DOCX</span></span>
+          <span class="tag"><span class="tag-fill" aria-hidden="true"></span><span class="tag-text"><span class="from">WAV</span> &rarr; MP3</span></span>
+          <span class="tag"><span class="tag-fill" aria-hidden="true"></span><span class="tag-text"><span class="from">XLSX</span> &rarr; CSV</span></span>
+          <span class="tag"><span class="tag-fill" aria-hidden="true"></span><span class="tag-text"><span class="from">STL</span> &rarr; 3MF</span></span>
+        </div>
+
+        <figure class="shot hero-shot">
+          <div class="shot-frame" style="--ratio: 1280 / 800">
+            <div class="shot-fallback" aria-hidden="true">
+              <span class="shot-fallback-title">Vista Convertir de Navaja</span>
+              <span>assets/shots/convertir.png · 1280 &times; 800</span>
+            </div>
+            <img src="assets/shots/convertir.png" width="1280" height="800" alt="Vista Convertir de Navaja en Windows con archivos en cola, etiquetas de formato y panel de opciones a la derecha">
+          </div>
+          <figcaption>Arrastra archivos de cualquier tipo. Cada tanda pasa a su propia pestaña con el progreso real mientras preparas la siguiente.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="funciones">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">01 · Convertir</p>
+          <h2>Siete familias de archivos en la misma ventana</h2>
+          <p>Arrastra una carpeta entera o mezcla tipos distintos. Navaja agrupa cada tipo y deja elegir formato, calidad, recorte o compresión en el panel derecho. El archivo original siempre se conserva.</p>
+        </div>
+
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Familia</th>
+              <th>Formatos de entrada</th>
+              <th>Salida y operaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="spec-family" data-label="Familia">Imagen</td>
+              <td class="spec-codes" data-label="Entra">JPG, PNG, WebP, AVIF, HEIC, HEIF, TIFF, BMP, GIF, ICO, SVG, PSD, TGA</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP, GIF, ICO, PDF
+                <div class="spec-note">Comprimir, ajustar calidad, unir varias fotos en un PDF, conservar o quitar EXIF (cámara y GPS).</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="spec-family" data-label="Familia">Vídeo</td>
+              <td class="spec-codes" data-label="Entra">MP4, MOV, MKV, AVI, WebM, M4V, WMV, FLV, MPG, 3GP, TS, MTS</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                MP4, MOV, MKV, WebM, AVI, GIF y pista de audio (MP3, M4A, WAV, FLAC, OGG, Opus)
+                <div class="spec-note">Codificación por GPU (NVIDIA, Intel o AMD), recortar tramos, comprimir y quitar el audio.</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="spec-family" data-label="Familia">Audio</td>
+              <td class="spec-codes" data-label="Entra">MP3, WAV, FLAC, AAC, M4A, OGG, Opus, WMA, AIFF, ALAC</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                MP3, M4A, WAV, FLAC, OGG, Opus
+                <div class="spec-note">Elegir tasa de bits, recortar tramos y normalizar volumen.</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="spec-family" data-label="Familia">PDF</td>
+              <td class="spec-codes" data-label="Entra">PDF</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                PNG, JPG, WebP, TXT, MD, DOCX, HTML
+                <div class="spec-note">Además de unir, dividir, extraer, quitar o rotar páginas, comprimir y cifrar con contraseña AES-256.</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="spec-family" data-label="Familia">Documentos</td>
+              <td class="spec-codes" data-label="Entra">DOCX, DOC, ODT, RTF, MD, HTML, TXT, EPUB, PPTX, TEX</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                PDF, DOCX, ODT, MD, HTML, TXT, EPUB, RTF
+                <div class="spec-note">Con MarkItDown integrado y soporte para Pandoc, Word o LibreOffice si los tienes en el PC.</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="spec-family" data-label="Familia">Datos</td>
+              <td class="spec-codes" data-label="Entra">CSV, TSV, XLSX, XLS, ODS, JSON, JSONL, XML</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                XLSX, CSV, TSV, JSON, JSONL, MD, HTML
+                <div class="spec-note">Separador y codificación UTF-8 listos para Excel, primera hoja o un archivo por hoja.</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="spec-family" data-label="Familia">Modelos 3D</td>
+              <td class="spec-codes" data-label="Entra">STL, OBJ, PLY, GLB, GLTF, OFF, 3MF, DAE</td>
+              <td class="spec-codes" data-label="Sale y operaciones">
+                STL, OBJ, PLY, GLB, OFF, 3MF
+                <div class="spec-note">Cambio de escala (milímetros, metros, pulgadas) y codificación binaria o ASCII.</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="spec-foot">
+          <div class="spec-foot-item">
+            <strong>Tandas en cola</strong>
+            Cada conversión corre en su pestaña con el tiempo restante mientras preparas otra tanda en «Nueva».
+          </div>
+          <div class="spec-foot-item">
+            <strong>Sin tocar el original</strong>
+            Por defecto pregunta dónde guardar y abre la carpeta de origen. Con Intro lo deja al lado.
+          </div>
+          <div class="spec-foot-item">
+            <strong>También en consola</strong>
+            El instalador incluye <code>navaja-cli.exe</code> con el mismo catálogo y salida <code>--json</code> para scripts.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">02 · PDF</p>
+          <h2>Unir, ordenar, comprimir y proteger PDF</h2>
+          <p>Junta varios PDF e imágenes, ordena las páginas arrastrando, gira, quita las que sobren, comprime el archivo o pon y quita contraseña AES-256. Guarda el resultado como un PDF nuevo, en un PDF por página o en imágenes.</p>
+        </div>
+
+        <figure class="shot">
+          <div class="shot-frame" style="--ratio: 1280 / 800">
+            <div class="shot-fallback" aria-hidden="true">
+              <span class="shot-fallback-title">Herramientas de PDF de Navaja</span>
+              <span>assets/shots/pdf.png · 1280 &times; 800</span>
+            </div>
+            <img src="assets/shots/pdf.png" width="1280" height="800" loading="lazy" alt="Herramientas de PDF de Navaja con miniaturas de páginas para unir, ordenar, girar, comprimir y proteger archivos">
+          </div>
+          <figcaption>Unir varios PDF e imágenes, reordenar arrastrando, girar con <kbd>R</kbd>, quitar páginas con <kbd>Supr</kbd>, comprimir y poner o quitar contraseña AES-256.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">03 · En local</p>
+          <h2>Por qué hacer todo en tu ordenador</h2>
+        </div>
+
+        <div class="ruled-grid">
+          <div class="ruled-cell">
+            <h3>Tus documentos no salen de casa</h3>
+            <p>Contratos, nóminas, facturas, PDF privados o fotos personales se procesan en tu disco. No pasan por servidores ajenos ni dependen de que alguien borre un archivo temporal a la hora.</p>
+          </div>
+          <div class="ruled-cell">
+            <h3>Sin topes de tamaño ni de archivos</h3>
+            <p>Da igual si es un vídeo 4K de 4 GB o 300 fotos HEIC del móvil. No hay límite de megabytes, ni cupos diarios, ni marcas de agua.</p>
+          </div>
+          <div class="ruled-cell">
+            <h3>Sin esperas de subida ni bajada</h3>
+            <p>Empieza en cuanto sueltas el archivo. Funciona igual en un tren, en un avión o con una conexión lenta porque no tiene que subir nada.</p>
+          </div>
+          <div class="ruled-cell">
+            <h3>Sin anuncios ni registros</h3>
+            <p>No hace falta crear una cuenta, no enseña ventanas emergentes y no te pide una suscripción mensual para comprimir un segundo PDF.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap split-mobile">
+        <div>
+          <p class="section-kicker">04 · Desde el móvil</p>
+          <h2>Usa tu PC desde el iPhone o Android por Tailscale</h2>
+          <p style="margin-top: 12px; color: var(--fg-2);">Cuando activas «Acceso desde el móvil» en Ajustes, Navaja sirve una web instalable que solo ven los dispositivos de tu cuenta de Tailscale. Tu ordenador hace la conversión y el móvil envía o descarga el resultado.</p>
+          <ul class="feature-list">
+            <li>Sube fotos, vídeos o PDF desde el móvil para que los convierta el PC con su CPU y GPU.</li>
+            <li>Explora las carpetas de tu ordenador, convierte un archivo allí mismo y bájalo al teléfono.</li>
+            <li>Se vincula con un código QR o un código de 6 cifras de un solo uso que caduca a los 10 minutos.</li>
+            <li>Sin servidores intermedios de Navaja ni puertos abiertos en el router.</li>
+          </ul>
+          <div class="btn-row" style="margin-top: 24px;">
+            <a class="btn" href="movil.html">Leer guía paso a paso</a>
+          </div>
+        </div>
+
+        <figure class="shot">
+          <div class="shot-frame shot-frame--mobile" style="--ratio: 780 / 1688">
+            <div class="shot-fallback" aria-hidden="true">
+              <span class="shot-fallback-title">Navaja en el móvil</span>
+              <span>assets/shots/movil.png · 780 &times; 1688</span>
+            </div>
+            <img src="assets/shots/movil.png" width="780" height="1688" loading="lazy" alt="Interfaz móvil instalable de Navaja conectada al PC mediante Tailscale">
+          </div>
+          <figcaption style="text-align: center;">Web instalable (PWA) servida por tu propio PC.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">05 · Comparación</p>
+          <h2>Navaja frente a las webs de conversión</h2>
+          <p>Las webs tipo iLovePDF o CloudConvert tienen su sentido en un ordenador ajeno o fuera de Windows. En tu propio PC, trabajar en local cambia las reglas.</p>
+        </div>
+
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th class="col-navaja">Navaja</th>
+              <th>Webs de conversión</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Dónde se procesan los archivos</td>
+              <td class="col-navaja" data-label="Navaja">En tu ordenador, sin subir nada.</td>
+              <td data-label="Webs de conversión">En servidores externos.</td>
+            </tr>
+            <tr>
+              <td>Límite de tamaño y tareas</td>
+              <td class="col-navaja" data-label="Navaja">Ninguno. Solo depende de tu disco y tu hardware.</td>
+              <td data-label="Webs de conversión">Topes diarios y límites de megabytes en el plan gratuito.</td>
+            </tr>
+            <tr>
+              <td>Velocidad con archivos grandes</td>
+              <td class="col-navaja" data-label="Navaja">Sin subida ni bajada. Vídeo acelerado con GPU.</td>
+              <td data-label="Webs de conversión">Subes el archivo, esperas turno en cola y lo vuelves a bajar.</td>
+            </tr>
+            <tr>
+              <td>Uso sin internet</td>
+              <td class="col-navaja" data-label="Navaja">Funciona al completo sin conexión.</td>
+              <td data-label="Webs de conversión">Necesita conexión para cada archivo.</td>
+            </tr>
+            <tr>
+              <td>Precio</td>
+              <td class="col-navaja" data-label="Navaja">19 € de pago único (precio provisional). Código abierto.</td>
+              <td data-label="Webs de conversión">Gratis con anuncios y topes, o suscripción mensual.</td>
+            </tr>
+            <tr>
+              <td>Uso en Mac o en un PC ajeno</td>
+              <td class="col-navaja" data-label="Navaja">Requiere Windows 10 u 11. macOS está previsto más adelante.</td>
+              <td data-label="Webs de conversión">Funciona en cualquier navegador sin instalar nada.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="comprar">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">06 · Precio</p>
+          <h2>Pago único, sin suscripción</h2>
+          <p>Navaja es software libre bajo licencia AGPL-3.0. Si quieres apoyar el proyecto y tener el instalador oficial listo para Windows, puedes comprar una licencia.</p>
+        </div>
+
+        <div class="price-grid">
+          <div class="price-card">
+            <div class="price-head">
+              <span class="price-amount">19 €</span>
+              <span class="price-meta">pago único · precio provisional</span>
+            </div>
+            <ul class="feature-list" style="margin-top: 0;">
+              <li>Instalador de Windows 10 y 11 (64 bits) con FFmpeg incluido, sin permisos de administrador.</li>
+              <li>Versión portátil en ZIP y herramienta de consola <code>navaja-cli.exe</code>.</li>
+              <li>Licencia válida para hasta 3 ordenadores propios.</li>
+              <li>Todas las actualizaciones de la versión 1.x incluidas.</li>
+              <li>14 días de reembolso completo si no te encaja.</li>
+            </ul>
+            <div class="btn-row" style="margin-top: 6px;">
+              <a class="btn primary" href="#comprar">Comprar · 19 €</a>
+              <a class="btn" href="https://github.com/mangel21/navaja-app/releases/latest">Descargar prueba</a>
+            </div>
+            <p class="price-note">El enlace directo a la pasarela de Lemon Squeezy se activará en el lanzamiento. Impuestos calculados según tu país en el momento del pago.</p>
+          </div>
+
+          <aside class="price-aside">
+            <div>
+              <h3>Prueba todas las funciones antes</h3>
+              <p style="margin-top: 6px;">Descarga la última versión desde GitHub Releases y úsala el tiempo que necesites. Sin licencia funciona entera y solo enseña un aviso discreto hasta que introduces tu clave.</p>
+            </div>
+            <hr class="price-aside-divider">
+            <div>
+              <h3>Cobro y factura con Lemon Squeezy</h3>
+              <p style="margin-top: 6px;">Lemon Squeezy actúa como comerciante registrado: gestiona el pago, liquida el IVA europeo y emite la factura. Tus datos bancarios nunca pasan por nosotros.</p>
+            </div>
+            <hr class="price-aside-divider">
+            <div>
+              <h3>¿Prefieres compilar desde el código?</h3>
+              <p style="margin-top: 6px;">El código fuente está publicado en <a href="https://github.com/mangel21/navaja-app">GitHub</a> bajo AGPL-3.0.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">07 · Preguntas frecuentes</p>
+          <h2>Dudas habituales</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>¿Por qué pagar si el código es abierto?</summary>
+            <div class="faq-body">
+              <p>Si sabes instalar Python, FFmpeg y las dependencias y prefieres compilar Navaja tú mismo desde el repositorio, puedes hacerlo libremente bajo la licencia AGPL-3.0.</p>
+              <p>Quien compra la licencia paga por la comodidad del instalador oficial para Windows con todo empaquetado, el soporte para las actualizaciones de la serie 1.x y la continuidad del desarrollo.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Funciona sin internet?</summary>
+            <div class="faq-body">
+              <p>Sí. Todas las conversiones, las herramientas de PDF y el registro de Actividad trabajan al completo en local.</p>
+              <p>La app solo usa internet en tres casos concretos: cuando activas o compruebas la clave de licencia, si dejas activado el aviso de versiones nuevas (se puede apagar en Ajustes) y si decides usar el acceso desde el móvil a través de tu cuenta de Tailscale.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Hay versión para Mac?</summary>
+            <div class="faq-body">
+              <p>Todavía no. La versión 1 es solo para Windows 10 y Windows 11 de 64 bits porque se apoya en WebView2 y en la aceleración de vídeo por GPU en Windows. macOS está previsto para más adelante.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿En cuántos ordenadores puedo usar mi licencia?</summary>
+            <div class="faq-body">
+              <p>Cada licencia sirve para hasta 3 ordenadores propios. Si cambias de equipo o formateas, puedes liberar la activación desde Ajustes para usar ese puesto en otro PC.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Qué pasa con las actualizaciones?</summary>
+            <div class="faq-body">
+              <p>Tu compra incluye todas las actualizaciones de la versión 1.x (correcciones, mejoras de rendimiento y nuevas funciones dentro de la serie 1). Si más adelante existe una versión 2.0 de pago, tu versión 1.x seguirá funcionando sin caducar.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Puedo pedir un reembolso?</summary>
+            <div class="faq-body">
+              <p>Sí. Tienes 14 días naturales desde la compra para pedir la devolución completa sin dar explicaciones. Escribe al correo que figura en los <a href="terminos.html">términos de venta</a> con tu número de pedido y lo tramitamos.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span>Navaja · Conversor y editor de PDF local para Windows</span>
+      </div>
+      <nav class="footer-links" aria-label="Pie de página">
+        <a href="movil.html">Guía del móvil</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="terminos.html">Términos</a>
+        <a href="aviso-legal.html">Aviso legal</a>
+        <a href="licencias.html">Licencias</a>
+        <a href="https://github.com/mangel21/navaja-app">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

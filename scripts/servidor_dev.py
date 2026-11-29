@@ -10,7 +10,6 @@ conversiones reales. Los diálogos de archivo/carpeta se sustituyen por carpetas
 from __future__ import annotations
 
 import json
-import os
 import queue
 import shutil
 import sys
@@ -40,10 +39,6 @@ DEMO_FILES = {
         ("data/muestra.csv", "Cuentas gasto coche.csv"),
         ("model3d/caja.stl", "soporte_pcb.stl"),
     ],
-    "open": [
-        ("audio/muestra.mp3", "nota de voz 14.mp3"),
-        ("audio/muestra.flac", "nota de voz 15.flac"),
-    ],
     "pdf": [
         ("pdf/tres_paginas.pdf", "Apuntes tema 3.pdf"),
         ("pdf/tres_paginas.pdf", "Ejercicios resueltos.pdf"),
@@ -62,44 +57,11 @@ class DevApi(Api):
         for q in list(self.clients):
             q.put(msg)
 
-    # Ventanas flotantes: en el navegador son ventanas emergentes (window.open) con la misma página.
-    def float_open(self, kind, state, width=0, height=0):
-        import secrets
+    def windows_integration(self, action: str = "status"):
+        import pythoncom  # los hilos del servidor no tienen COM inicializado
 
-        fid = secrets.token_hex(4)
-        self._floats[fid] = {"kind": kind, "state": state, "pin": "top", "window": None}
-        return {"ok": True, "fid": fid, "url": f"/float.html?dev&fid={fid}&kind={kind}", "width": width, "height": height}
-
-    def win_send(self, to, event, payload=None):
-        if to != "main" and to not in self._floats:
-            return False
-        self.emit(event, payload, to)
-        return True
-
-    def float_close(self, fid):
-        entry = self._floats.pop(fid, None)
-        if entry:
-            self.emit("float-closed", {"fid": fid, "kind": entry["kind"]})
-            self.emit("close-self", None, fid)
-        return bool(entry)
-
-    def float_drag(self, fid):
-        return False
-
-    def float_pin(self, fid, mode):
-        if fid in self._floats:
-            self._floats[fid]["pin"] = mode
-        return mode
-
-    def float_sink(self, fid):
-        return None
-
-    def float_size(self, fid, width, height):
-        self.emit("dev-resize", {"width": width, "height": height}, fid)
-        return True
-
-    def window_fullscreen(self, fid=""):
-        return False
+        pythoncom.CoInitialize()
+        return super().windows_integration(action)
 
     def pick_files(self, multiple: bool = True) -> list[str]:
         return self.dev_files("convert")
@@ -109,9 +71,6 @@ class DevApi(Api):
         return str(DEV_OUT)
 
     def dev_files(self, view: str) -> list[str]:
-        # ?demo=open: el audio de NAVAJA_DEMO_OPEN (para revisar el reproductor con música real).
-        if view == "open" and os.environ.get("NAVAJA_DEMO_OPEN"):
-            return [os.environ["NAVAJA_DEMO_OPEN"]]
         DEMO.mkdir(parents=True, exist_ok=True)
         out = []
         for src, name in DEMO_FILES.get(view, DEMO_FILES["convert"]):

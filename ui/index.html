@@ -4,12 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Navaja</title>
+  <link rel="icon" href="navaja.ico">
   <link rel="stylesheet" href="css/app.css">
-  <link rel="stylesheet" href="css/pdfview.css">
-  <link rel="stylesheet" href="css/files.css">
-  <link rel="stylesheet" href="css/quicklook.css">
-  <link rel="stylesheet" href="css/batchrename.css">
-  <link rel="stylesheet" href="css/videoview.css">
 </head>
 <body>
   <div class="app">
@@ -21,19 +17,10 @@
       <ul class="nav">
         <li><button class="nav-item" data-view="convert"><span data-icon="repeat-2"></span><span>Convertir</span><kbd>1</kbd></button></li>
         <li><button class="nav-item" data-view="pdf"><span data-icon="files"></span><span>PDF</span><kbd>2</kbd></button></li>
-        <li><button class="nav-item" data-view="open"><span data-icon="eye"></span><span>Abrir</span><kbd>3</kbd></button></li>
-        <li><button class="nav-item" data-view="files"><span data-icon="folders"></span><span>Archivos</span><kbd>4</kbd></button></li>
         <li><button class="nav-item" data-view="activity"><span data-icon="history"></span><span>Actividad</span><span class="nav-count" id="activity-count" hidden></span></button></li>
       </ul>
       <div class="rail-foot">
-        <div class="mini" id="mini" hidden>
-          <div class="mini-top">
-            <button class="mini-play" data-mini="toggle" aria-label="Reproducir"></button>
-            <button class="mini-text" data-mini="show" title="Ir al reproductor"><span class="mini-title"></span><span class="mini-sub"></span></button>
-            <button class="mini-float" data-mini="float" title="Mini reproductor en una ventana aparte (P)"><span data-icon="picture-in-picture-2" data-size="15"></span></button>
-          </div>
-          <canvas class="mini-wave" title="Arrastra para moverte · clic para saltar"></canvas>
-        </div>
+        <button class="rail-license" id="rail-license" hidden></button>
         <button class="nav-item" data-view="settings"><span data-icon="settings-2"></span><span>Ajustes</span></button>
         <p class="rail-status" id="rail-status">Cargando motores…</p>
       </div>
@@ -42,8 +29,6 @@
     <main class="stage">
       <section class="view" id="view-convert" data-view="convert" aria-label="Convertir"></section>
       <section class="view" id="view-pdf" data-view="pdf" aria-label="Editor de PDF" hidden></section>
-      <section class="view" id="view-open" data-view="open" aria-label="Abrir" hidden></section>
-      <section class="view" id="view-files" data-view="files" aria-label="Archivos" hidden></section>
       <section class="view" id="view-activity" data-view="activity" aria-label="Actividad" hidden></section>
       <section class="view" id="view-settings" data-view="settings" aria-label="Ajustes" hidden></section>
     </main>

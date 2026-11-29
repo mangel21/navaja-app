@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Usar Navaja desde el móvil · Navaja</title>
+  <meta name="description" content="Guía paso a paso para conectar tu iPhone o Android a la Navaja de tu PC mediante Tailscale y convertir archivos desde el teléfono.">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="assets/navaja.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Navaja, inicio">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span class="brand-name">Navaja</span>
+      </a>
+      <nav class="site-nav" aria-label="Principal">
+        <a class="nav-link" href="index.html#funciones">Funciones</a>
+        <a class="nav-link" href="movil.html" aria-current="page">Móvil</a>
+        <a class="nav-link" href="index.html#comprar">Precio</a>
+        <a class="nav-link" href="https://github.com/mangel21/navaja-app">Código</a>
+      </nav>
+      <a class="btn primary sm header-cta" href="index.html#comprar">Comprar</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="page-head">
+      <div class="wrap-prose">
+        <p class="eyebrow">Guía de configuración · iPhone y Android</p>
+        <h1>Usar Navaja desde el móvil</h1>
+        <p class="page-lead">Tu ordenador hace la conversión y el móvil envía los archivos o descarga el resultado desde el navegador, como si fuera una app instalada. Solo hace falta tener Navaja abierta en Windows y una cuenta gratuita de Tailscale.</p>
+      </div>
+    </section>
+
+    <div class="prose">
+      <div class="wrap-prose">
+        <div class="callout">
+          <h2>Por qué es seguro</h2>
+          <p>Solo los dispositivos conectados a tu propia cuenta de Tailscale pueden ver la dirección, y el tráfico viaja cifrado de punta a punta entre tu móvil y tu PC sin pasar por servidores de Navaja. Cada móvil vinculado aparece en Ajustes y puedes quitarle el acceso en cualquier momento.</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">01</span>
+            <div class="step-body">
+              <h2>Instala Tailscale en el PC y en el móvil</h2>
+              <p>Instala <a href="https://tailscale.com/download">Tailscale</a> en tu ordenador con Windows y en tu iPhone o Android. Inicia sesión con la misma cuenta en los dos y comprueba que ambos salen conectados en la lista de dispositivos.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">02</span>
+            <div class="step-body">
+              <h2>Activa el acceso desde el móvil en Navaja</h2>
+              <p>Abre Navaja en tu PC, entra en <strong>Ajustes &rarr; Acceso desde el móvil</strong> y activa el interruptor. El servidor escucha únicamente en local (<code>127.0.0.1</code>), así que no hace falta tocar el cortafuegos de Windows ni abrir puertos en el router.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">03</span>
+            <div class="step-body">
+              <h2>Pulsa «Publicar en Tailscale»</h2>
+              <p>Dentro de ese mismo apartado, pulsa <strong>Publicar en Tailscale</strong>. Navaja configura <code>tailscale serve</code> y obtiene una dirección privada con HTTPS (del tipo <code>https://tu-pc.tu-red.ts.net</code>) accesible únicamente dentro de tu red privada de Tailscale.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">04</span>
+            <div class="step-body">
+              <h2>Vincula el móvil con el QR o el código de 6 cifras</h2>
+              <p>Pulsa <strong>Vincular un móvil</strong> en el PC. Puedes hacerlo de dos formas:</p>
+              <ul>
+                <li><strong>Con el código QR:</strong> apúntale con la cámara del móvil y abre el enlace. Se vincula automáticamente sin escribir nada.</li>
+                <li><strong>Con el código de 6 cifras:</strong> abre la dirección de Tailscale en el navegador del móvil e introduce los 6 dígitos que muestra el ordenador.</li>
+              </ul>
+              <p>Tanto el QR como el código sirven una sola vez y caducan a los 10 minutos. Puedes ponerle un nombre al móvil (por ejemplo «iPhone» o «Móvil del trabajo») para distinguirlo después en Ajustes.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">05</span>
+            <div class="step-body">
+              <h2>Añade la web a la pantalla de inicio</h2>
+              <p>Para abrir Navaja a pantalla completa sin las barras del navegador y tener su icono junto al resto de tus apps:</p>
+              <ul>
+                <li><strong>iPhone (Safari):</strong> pulsa el botón <strong>Compartir</strong> y elige <strong>Añadir a pantalla de inicio</strong>.</li>
+                <li><strong>Android (Chrome o Edge):</strong> abre el menú del navegador y pulsa <strong>Instalar app</strong> (o <strong>Añadir a pantalla de inicio</strong>).</li>
+              </ul>
+            </div>
+          </li>
+        </ol>
+
+        <h2>Qué puedes hacer desde el teléfono</h2>
+        <ul>
+          <li><strong>Convertir archivos del móvil en el PC:</strong> sube fotos HEIC, vídeos pesados o PDF desde el carrete o la app de archivos. Tu ordenador los convierte usando su procesador y GPU, y descargas el resultado en cuanto termina.</li>
+          <li><strong>Usar los archivos que ya están en el ordenador:</strong> navega por tus carpetas habituales del PC (Descargas, Documentos, Imágenes…), lanza una conversión allí mismo y guarda el resultado junto al original o bájalo al móvil.</li>
+          <li><strong>Seguir el progreso y cancelar:</strong> ves en directo los trabajos en marcha (también los lanzados desde el escritorio) y puedes cancelar cualquiera desde el teléfono.</li>
+        </ul>
+
+        <h2>Quitar un móvil vinculado</h2>
+        <p>Si cambias de teléfono o quieres cortar el acceso de un dispositivo concreto, entra en <strong>Ajustes &rarr; Acceso desde el móvil</strong> en tu PC y elimina ese dispositivo de la lista. Su sesión deja de funcionar al instante.</p>
+
+        <figure class="shot" style="margin-top: 32px;">
+          <div class="shot-frame shot-frame--mobile" style="--ratio: 780 / 1688">
+            <div class="shot-fallback" aria-hidden="true">
+              <span class="shot-fallback-title">Interfaz móvil de Navaja</span>
+              <span>assets/shots/movil.png · 780 &times; 1688</span>
+            </div>
+            <img src="assets/shots/movil.png" width="780" height="1688" loading="lazy" alt="Pantalla de la web instalable de Navaja en el móvil con trabajos y archivos del PC">
+          </div>
+          <figcaption style="text-align: center;">Vista de la web instalable en el teléfono, conectada a tu PC por Tailscale.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span>Navaja · Conversor y editor de PDF local para Windows</span>
+      </div>
+      <nav class="footer-links" aria-label="Pie de página">
+        <a href="movil.html">Guía del móvil</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="terminos.html">Términos</a>
+        <a href="aviso-legal.html">Aviso legal</a>
+        <a href="licencias.html">Licencias</a>
+        <a href="https://github.com/mangel21/navaja-app">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

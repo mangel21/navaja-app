@@ -3,16 +3,14 @@ import { api, isDev, on, ready } from "./api.js";
 import { loadCatalog, loadSettings, state } from "./state.js";
 import { applyTheme } from "./theme.js";
 import { initTips, setTipsEnabled } from "./tips.js";
-import { $, $$, hydrateIcons, plural } from "./util.js";
+import { $, $$, hydrateIcons, plural, toast } from "./util.js";
 import * as activity from "./views/activity.js";
 import * as convert from "./views/convert.js";
-import * as filesView from "./views/files.js";
-import * as open from "./views/open.js";
 import * as pdf from "./views/pdf.js";
 import * as settings from "./views/settings.js";
 
-const VIEWS = { convert, pdf, open, files: filesView, activity, settings };
-const ORDER = ["convert", "pdf", "open", "files", "activity"];
+const VIEWS = { convert, pdf, activity, settings };
+const ORDER = ["convert", "pdf", "activity"];
 const PDF_LIKE = /\.(pdf|png|jpe?g|webp|heic|heif|bmp|tiff?|gif|avif)$/i;
 const mounted = new Set();
 let current = null;
@@ -41,16 +39,10 @@ function mount(name) {
   mounted.add(name);
 }
 
-/** Archivos que llegan arrastrados o desde el Explorador. open: doble clic en un audio
- *  (Navaja como programa predeterminado): se reproduce en vez de ir a Convertir. */
-async function receiveFiles(paths, { open: wantsOpen = false, source = "" } = {}) {
+/** Archivos que llegan arrastrados o desde el clic derecho del Explorador («Convertir con Navaja»). */
+async function receiveFiles(paths) {
   if (!paths?.length) return;
-  if ((wantsOpen || current === "open") && paths.some(open.canOpen)) {
-    show("open");
-    if (await open.openPaths(paths, { fromShell: source === "shell" })) return;
-  }
   await everything;
-  if (current === "files") return filesView.dropPaths(paths);
   if (current === "pdf" && paths.every((p) => PDF_LIKE.test(p))) return pdf.addPaths(paths);
   show("convert");
   convert.addPaths(paths);
@@ -61,7 +53,7 @@ function setupDrop() {
   let depth = 0;
   // Lo que arrastra el propio explorador (data-fxdrag) no es una llegada de archivos: eso lo trata él.
   const hasFiles = (e) => !document.documentElement.dataset.fxdrag && [...(e.dataTransfer?.types ?? [])].includes("Files");
-  const titles = { pdf: "Suelta para añadir páginas", open: "Suelta para abrir", files: "Suelta para copiar aquí" };
+  const titles = { pdf: "Suelta para añadir páginas" };
   window.addEventListener("dragenter", (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault();
@@ -103,45 +95,44 @@ async function railStatus() {
   el.textContent = `${plural(loaded, "motor listo", "motores listos")}${gpu ? ` · GPU ${gpu.split(" ")[0]}` : ""}`;
 }
 
+/** Sin licencia, una línea discreta en la barra lateral (nunca una ventana que interrumpa). Pasadas dos semanas
+ *  de uso, además, un aviso al abrir. */
+async function railLicense(status) {
+  const lic = status ?? (await api.license_status());
+  const el = $("#rail-license");
+  el.hidden = lic.valid;
+  if (lic.valid) return;
+  el.textContent = lic.state === "invalid" ? "Licencia no válida" : "Sin licencia · Comprar";
+  if (lic.nag && !status && !sessionStorage.getItem("nv-nag")) {
+    sessionStorage.setItem("nv-nag", "1");
+    toast(`Llevas ${plural(lic.days, "día", "días")} con Navaja. Si te resulta útil, la licencia ayuda a que siga adelante.`, {
+      action: "Ver la licencia", onAction: () => show("settings"), timeout: 12000,
+    });
+  }
+}
+
 async function boot() {
   initTips(); // antes que nada: ningún «title» llega a enseñar el recuadro de Windows
   hydrateIcons();
   await ready;
   api.mark("interfaz");
-  const [initial] = await Promise.all([api.initial_files(), loadSettings()]);
+  const [initial, , appInfo] = await Promise.all([api.initial_files(), loadSettings(), api.app_info()]);
+  state.appInfo = appInfo;
+  $("#rail-license").addEventListener("click", () => show("settings"));
+  on("license", (lic) => railLicense(lic));
+  on("update", (info) => toast(`Hay una versión nueva de Navaja: ${info.latest.version}.`, {
+    action: "Descargar", onAction: () => api.open_url(info.latest.setup || info.latest.url), timeout: 15000,
+  }));
+  setTimeout(() => railLicense().catch(() => {}), 1500);
   applyTheme(state.settings.theme);
   setTipsEnabled(state.settings.tips);
   for (const item of $$(".nav-item")) item.addEventListener("click", () => show(item.dataset.view));
-  on("files", (msg) => receiveFiles(msg.paths, msg));
+  on("files", (msg) => receiveFiles(msg.paths));
   on("show-view", (name) => show(name));
-  // «Convertir» desde Abrir: a Convertir siempre, aunque sean audios o fotos.
-  on("convert-files", async ({ paths }) => {
-    await everything;
-    show("convert");
-    convert.addPaths(paths);
-  });
-  // «Mostrar en la carpeta» de algo abierto desde el explorador: vuelve al explorador de Navaja.
-  on("files-reveal", async ({ path }) => {
-    await everything;
-    show("files");
-    filesView.revealPath(path);
-  });
-  // «Editar páginas…» desde el lector de PDF: el archivo entra en el editor de la vista PDF.
-  on("pdf-edit", async ({ paths }) => {
-    await everything;
-    show("pdf");
-    pdf.addPaths(paths);
-  });
   setupDrop();
   setupKeys();
 
-  // El reproductor no necesita el catálogo de conversiones, que tarda en cargar: con doble
-  // clic en un audio, suena antes de que estén listos los motores.
-  mount("open");
   const params = new URLSearchParams(location.search);
-  if (initial.open) receiveFiles(initial.paths, { open: true, source: "shell" });
-  // Si la principal se ha abierto desde un visor («Abrir en Navaja», «Mostrar en la carpeta»), le llega aquí.
-  for (const msg of await api.main_hello()) window.navaja.receive(msg);
   await loadCatalog();
   for (const name of Object.keys(VIEWS)) if (!mounted.has(name)) mount(name);
   allMounted();
@@ -149,14 +140,13 @@ async function boot() {
   if (!current) show(pending ?? params.get("view") ?? "convert");
   else if (pending) show(pending);
   railStatus();
-  if (!initial.open) receiveFiles(initial.paths);
+  receiveFiles(initial.paths);
 
-  // Servidor de desarrollo: ?demo=convert|pdf|open carga archivos de muestra para revisar la interfaz
+  // Servidor de desarrollo: ?demo=convert|pdf carga archivos de muestra para revisar la interfaz
   // (con &file=<ruta>, ese archivo).
   if (isDev() && params.get("demo")) {
     const files = params.get("file") ? [params.get("file")] : await api.dev_files(params.get("demo"));
     if (params.get("demo") === "pdf") pdf.addPaths(files);
-    else if (params.get("demo") === "open") open.openPaths(files.slice(0, 1));
     else convert.addPaths(files);
   }
 }

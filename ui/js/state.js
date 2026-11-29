@@ -1,5 +1,5 @@
 // Estado compartido entre vistas: catálogo de operaciones, ajustes y trabajos.
-import { WINDOW, api, emit, on } from "./api.js";
+import { api, on } from "./api.js";
 import { dirname } from "./util.js";
 
 export const state = {
@@ -25,24 +25,14 @@ export async function saveSettings(changes) {
   return state.settings;
 }
 
-const VIEWABLE = /\.(mp3|m4a|aac|wav|flac|ogg|opus|wma|aiff?|alac|jpe?g|png|webp|avif|heic|heif|bmp|tiff?|gif|pdf|mp4|m4v|mov|mkv|webm|avi|wmv|mpe?g|ts|mts|3gp|flv)$/i;
-
-/** Abre un resultado: audio, vídeo, imágenes y PDF, dentro de Navaja; lo demás, con su programa. */
+/** Abre un resultado con su programa de Windows. */
 export function openResult(path) {
-  if (VIEWABLE.test(path)) emit("files", { paths: [path], open: true });
-  else api.open_path(path);
+  api.open_path(path);
 }
 
-/** Carpetas desde las que se abrió algo en el explorador de Navaja (en minúsculas). */
-export const openedFromExplorer = new Set();
-
-/** «Mostrar en la carpeta»: si el archivo se abrió desde el explorador de Navaja, vuelve a él con el
- *  archivo seleccionado; si no, al explorador de Windows del usuario (File Pilot). */
+/** «Mostrar en la carpeta»: el explorador que use el usuario. */
 export function reveal(path) {
-  // En un visor o ventana aparte: al explorador de Navaja (la ventana principal se abre si no lo estaba).
-  if (WINDOW !== "main") return api.win_send("main", "files-reveal", { path });
-  if (openedFromExplorer.has(dirname(path).toLowerCase())) emit("files-reveal", { path });
-  else api.reveal(path);
+  api.reveal(path);
 }
 
 export const opsFor = (kind) => state.catalog.operations.filter((op) => op.kind === kind && !op.hidden);

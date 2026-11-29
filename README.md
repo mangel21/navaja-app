@@ -1,143 +1,121 @@
 # Navaja
 
-Conversor de archivos local para Windows. Junta en una sola app lo que antes
-pedía una web distinta para cada cosa: cambiar de formato fotos, vídeos, audio,
-documentos, hojas de cálculo y modelos 3D; editar PDF (unir, ordenar, girar,
-quitar páginas, comprimir, poner o quitar contraseña); y descargar vídeo o audio
-de YouTube, X, TikTok, Instagram y cientos de sitios más. Además abre los
-archivos: reproduce audio y vídeo, muestra fotos y lee PDF, rápido y sin salir de la app,
-y cualquiera de ellos se puede sacar a una ventanita aparte.
+Convierte, edita y abre tus archivos en Windows sin subirlos a ninguna web.
 
-Todo se procesa en este ordenador. Solo las descargas usan internet.
+Navaja junta en una sola app lo que normalmente se hace en páginas sueltas como iLovePDF o CloudConvert: cambiar
+de formato fotos (también las HEIC del iPhone), vídeo, audio, documentos, hojas de cálculo y modelos 3D; editar PDF;
+abrir archivos al momento (audio, vídeo, fotos y PDF con anotaciones y firma) y moverse por las carpetas con un
+explorador rápido. Todo se procesa en tu ordenador. También se puede usar desde el móvil, conectándose al PC por
+Tailscale.
 
-## Abrirla
+*English: Navaja is a local file converter, PDF editor and media viewer for Windows. Nothing is uploaded: every
+conversion runs on your PC, and you can drive it from your phone over Tailscale. The interface is in Spanish for
+now; English is next on the list.*
 
-- Doble clic en **Navaja** (Escritorio o menú Inicio).
-- Clic derecho en cualquier archivo o carpeta → **Abrir con Navaja**. En
-  Windows 11 está en «Mostrar más opciones» (o Mayús + clic derecho). Con varios
-  archivos seleccionados, entran todos en la misma ventana.
-- Doble clic en un audio o una foto, si eliges Navaja para ese tipo (Ajustes →
-  Abrir con doble clic; o clic derecho → Abrir con → Navaja → Usar siempre).
-  Con Navaja ya abierta, suena o se ve en unas décimas.
-- A mano: `pythonw main.py [--abrir] [archivos...]`
+- Web: https://navaja.app · Guía del móvil: https://navaja.app/movil.html
+- Descargas: [GitHub Releases](https://github.com/mangel21/navaja-app/releases/latest)
+- Licencia: [AGPL-3.0](LICENSE) · Componentes de terceros: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-## Qué hay dentro
+## Qué hace
 
 | Vista | Para qué |
 |---|---|
-| Convertir | Arrastra archivos de cualquier tipo. A la derecha eliges qué hacer con cada tipo (formato, calidad, recortar, comprimir…). Al pulsar Convertir, esos archivos pasan a una pestaña propia con el progreso total, el tiempo que queda y una animación con vistas previas; la pestaña «Nueva» queda libre para preparar otra tanda, que espera en cola. |
-| PDF | Editor de páginas: junta varios PDF e imágenes, ordena arrastrando, gira (R), quita (Supr) y guarda en un PDF, en un PDF por página o en imágenes. |
-| Descargar | Pega un enlace, mira qué es y bájalo en MP4, MP3 o M4A. Admite listas. Los enlaces de Spotify (canción, álbum o lista) se bajan en MP3 o M4A: se busca la misma canción en YouTube por artista, título y duración, y se le ponen las etiquetas y la carátula de Spotify. |
-| Abrir | Reproductor de audio y de vídeo, visor de fotos y lector de PDF. **Vídeo:** MP4, MOV, MKV y WebM con H.264, VP9 o AV1 se ven tal cual (un 4K en 0,25 s); el HEVC del iPhone, AVI, MPEG-TS, WMV, FLV, MPEG-2… los convierte FFmpeg al vuelo con la GPU mientras se ven (0,8 s hasta la imagen; etiqueta «Al vuelo»). Deslizar sobre el vídeo avanza o vuelve, mantenerlo pulsado va a 2×, la rueda salta de 5 en 5 s, la barra enseña miniaturas, la carpeta está en la lista (L) y en las flechas, velocidad, repetir, fotograma a fotograma (, .), pantalla completa (F o doble clic) y recuerda dónde se quedó en los de más de 5 min. **Ventana aparte (P o el botón):** el reproductor (mini, con su disco y su cinta), un vídeo, las fotos o un PDF salen a una ventanita sin barra de Windows que se arrastra desde arriba, se redimensiona por el borde y puede estar siempre delante, normal o siempre detrás; «Volver» la mete otra vez en la ventana principal. El audio y el vídeo no se cortan al cambiar de ventana. Abrir otro archivo del mismo tipo con una ventana aparte abierta lo abre ella. El audio suena con su forma de onda, que se arrastra como una cinta bajo un cabezal fijo (clic para saltar, rueda para moverse, Ctrl + rueda para acercar), con la carátula girando como un disco, el resto de la carpeta en cola, repetir, aleatorio, velocidad y teclas multimedia de Windows. Mientras suena, un mini reproductor queda en el panel lateral. Las fotos se abren ajustadas; la rueda acerca hacia el cursor hasta 128×, sin suavizado desde 2× y con rejilla de píxel desde 8×, y la barra dice la posición y el color del píxel bajo el cursor (C lo copia). Las vecinas se precargan, así que pasar de foto es instantáneo. F deja solo la foto. HEIC, TIFF, PSD, WMA, AIFF o ALAC pasan por una copia en caché la primera vez. **PDF:** se pintan solo las páginas que se ven, a la resolución de la pantalla ; pestañas, miniaturas, índice, búsqueda con resultados en la barra lateral, páginas sueltas o dobles (con o sin portada sola), continuo o página a página, zoom hacia el cursor, selección de texto, enlaces, recuerda dónde te quedaste y recarga solo si otro programa cambia el archivo. Se resalta, subraya o tacha seleccionando; los comentarios son tarjetas junto al texto y una lista en la barra lateral; todo se guarda **dentro del PDF** (anotaciones estándar, visibles en cualquier lector) con copia de seguridad previa. Blanco por defecto; T lo pasa a oscuro. |
-| Archivos | Explorador: doble clic para abrir (audio, fotos y PDF en Navaja; lo demás con su programa; accesos directos a carpetas, aquí), pestañas, lista virtualizada (20 000 archivos en 0,3 s), selección por recuadro, columnas que se ensanchan, se ajustan con doble clic o se ocultan, iconos con un tono por tipo, vista de iconos con miniaturas, panel de detalles (tamaño de carpeta, SHA-256), filtro (Ctrl+F) y búsqueda en subcarpetas al escribir (Ctrl+Mayús+F, con `*` y `?`), Ir a carpeta (Ctrl+P), vista rápida (Espacio; en un panel a la derecha que sigue al cursor, o en una hoja encima), cambio de nombre en lote (F2 con varios), deshacer (Ctrl+Z), duplicar (Ctrl+D), ZIP, copiar, cortar y pegar con el portapapeles de Windows, mover arrastrando (quedarse encima de una pestaña o carpeta la abre), Papelera, anclados, Recientes, ocultos (Ctrl+H) y botones laterales del ratón. Columna «Detalles» con la duración de audios y vídeos y la resolución de las fotos, tamaño de las carpetas, filtro por tipo en la cabecera «Tipo», separadores por fecha (Hoy, Ayer…) y «Carpetas primero» desde la barra de abajo, minimapa de la carpeta y barras laterales con ancho ajustable. Propiedades propias (Alt+Intro). F1 enseña todos los atajos. Copiar y mover los hace el propio Windows; borrar también, pero sin su ventana: el progreso sale en la barra de abajo. |
-| Actividad | Todo lo hecho en la sesión, con acceso al resultado. |
-| Ajustes | Apariencia (y ayudas al pasar el ratón, apagadas por defecto: el recuadro de Windows no sale nunca), el marcador del progreso de las conversiones (paneles, segmentos o puntos), la vista rápida, dónde se guardan los resultados, integración con Windows (también abrir con doble clic) y estado de los motores. |
+| Convertir | Arrastra archivos de cualquier tipo y elige qué hacer con cada familia: formato, calidad, recorte, compresión. Cada tanda va a su pestaña con el progreso y el tiempo que queda, y se pueden encolar más. El original no se toca nunca. |
+| PDF | Junta PDF e imágenes, ordena arrastrando, gira, quita páginas, comprime, pon o quita contraseña (AES-256) y guarda en un PDF, en uno por página o en imágenes. |
+| Abrir | Vídeo (MP4, MOV, MKV, WebM; el HEVC del iPhone, AVI o WMV se convierten al vuelo con la GPU), audio con forma de onda, visor de fotos hasta 128× con cuentagotas y lector de PDF con pestañas, búsqueda, resaltado, comentarios y firma guardados dentro del PDF. Cualquiera sale a una ventanita aparte. |
+| Archivos | Explorador rápido (20 000 archivos en 0,3 s): pestañas, vista rápida con Espacio, búsqueda en subcarpetas, cambio de nombre en lote, deshacer, ZIP, SHA-256. |
+| Actividad | Lo hecho en la sesión, con acceso a cada resultado. |
+| Ajustes | Apariencia, dónde se guardan los resultados, integración con Windows, **acceso desde el móvil**, licencia y versión. |
 
-Por defecto Navaja **pregunta dónde guardar** y el diálogo se abre en la carpeta
-de los originales, así que con Intro se queda al lado. En **Ajustes → Archivos
-con el mismo nombre** puedes activar **Reemplazar archivos existentes** para
-conversiones y PDF. Si lo desactivas, crea `foto (1).jpg`, `foto (2).jpg`…
-El archivo de origen se conserva. Las carpetas de resultados llevan un nombre
-nuevo cuando ya existe una con el mismo nombre.
+Formatos: imagen (JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, PSD…), vídeo (MP4, MOV, MKV, WebM, AVI…), audio (MP3, M4A,
+FLAC, WAV, Opus…), PDF, documentos (DOCX, ODT, RTF, Markdown, HTML, EPUB, PPTX), datos (CSV, XLSX, JSON, XML) y 3D
+(STL, OBJ, PLY, GLB, 3MF). `navaja-cli formatos` da la lista completa con sus opciones.
 
-Atajos: `Ctrl+1…5` cambia de vista, `Ctrl+O` añade o abre, `Ctrl+Intro` convierte o guarda.
-Los de Abrir están en la propia vista cuando no hay nada abierto (Espacio, flechas,
-`0…9`, `M`, `R`, `S`, `[ ]` para el audio; flechas, rueda, `0`, `1`, `C`, `F` para las fotos).
+## Desde el móvil
 
-Para MP4, MOV y MKV, el modo **Automático** conserva el original si ya tiene
-el formato elegido y no necesita reducirse: no crea otra copia. Para cambiar
-el códec o la calidad dentro del mismo formato, elige **Recodificar**. Volver
-a codificar puede aumentar el tamaño; para reducirlo está **Comprimir**.
+En Ajustes → «Acceso desde el móvil», Navaja sirve una web instalable para el teléfono. Con
+[Tailscale](https://tailscale.com) en el PC y en el móvil (misma cuenta), «Publicar en Tailscale» la deja disponible
+con HTTPS solo para tus dispositivos, sin abrir puertos. Se vincula cada móvil con un QR o un código de 6 cifras de un
+solo uso. Desde el teléfono puedes subir fotos, vídeos o PDF y convertirlos en el PC, explorar tus carpetas, convertir
+lo que haya allí y bajarte el resultado. Detalles técnicos: [docs/REMOTE_API.md](docs/REMOTE_API.md).
 
-Los accesos directos y la ventana comparten la identidad de Navaja y su icono,
-también al anclarla a la barra de tareas. Si tienes un anclaje antiguo con el
-icono de Python, desánclalo y vuelve a anclar Navaja después de abrirla.
+## Privacidad
 
-## Sin ventana (para agentes o scripts)
+Navaja no envía telemetría. Solo se conecta a internet para activar o comprobar la licencia (Lemon Squeezy), para
+mirar si hay una versión nueva en GitHub (desactivable en Ajustes) y para el acceso desde el móvil, que va entre tus
+dispositivos por Tailscale.
+
+## Licencia y precio
+
+El código es libre (AGPL-3.0): puedes compilarlo y usarlo. El instalador oficial se vende con pago único e incluye
+las actualizaciones de la versión 1 en hasta tres ordenadores. Sin licencia, la app funciona entera y solo enseña un
+recordatorio discreto. Comprarla paga el desarrollo.
+
+## Línea de órdenes
+
+El instalador trae `navaja-cli.exe`, con los mismos motores que la ventana:
 
 ```bash
-navaja formatos                              # qué entra y qué sale
-navaja formatos video                        # operaciones de vídeo con sus opciones
-navaja convertir "C:/fotos/*.heic" -a jpg    # junto al original
-navaja convertir clip.mov -a mp4 -o C:/salida --opt height=720
-navaja op pdf.merge a.pdf b.pdf -o C:/salida
-navaja op pdf.compress informe.pdf --opt level=fuerte
-navaja op video.trim clip.mp4 --opt start=0:10 --opt end=0:25
-navaja descargar "https://youtu.be/…" -a mp3
-navaja info archivo.pdf
+navaja-cli formatos                              # qué entra y qué sale
+navaja-cli formatos video                        # operaciones de vídeo con sus opciones
+navaja-cli convertir "C:/fotos/*.heic" -a jpg    # junto al original
+navaja-cli convertir clip.mov -a mp4 -o C:/salida --opt height=720
+navaja-cli op pdf.merge a.pdf b.pdf -o C:/salida
+navaja-cli op pdf.compress informe.pdf --opt level=fuerte
+navaja-cli info archivo.pdf
 ```
 
-`navaja` es un lanzador de Git Bash en `~/bin`. Desde cualquier otra consola:
-`python C:\Users\migue\OneDrive\Escritorio\Navaja\cli.py …`. Añade `--json` para
-una salida que se pueda leer desde otro programa. Sale con código 0 si todo fue
-bien, 1 si algún archivo falló y 2 si la orden estaba mal escrita.
+`--json` da una salida legible por otros programas. Código de salida: 0 si todo fue bien, 1 si algún archivo falló
+y 2 si la orden estaba mal escrita. Desde el código fuente: `python cli.py …`.
 
-## Motores
+## Compilar desde el código
 
-| Tipo | Motor |
-|---|---|
-| Vídeo y audio | FFmpeg, con NVENC de la GPU NVIDIA para H.264 |
-| Imágenes | Pillow, pillow-heif (HEIC) y PyMuPDF (SVG) |
-| PDF | PyMuPDF; pdf2docx para pasar a Word |
-| Documentos | Pandoc, Microsoft Word y PowerPoint por COM, MarkItDown |
-| Datos | pandas y openpyxl |
-| 3D | trimesh (miniaturas propias, sin OpenGL) |
-| Descargas | yt-dlp (se actualiza desde Ajustes); Spotify con su página pública, sin cuenta, y mutagen para las etiquetas |
+Requisitos: Windows 10/11 de 64 bits, Python 3.13 y FFmpeg en el PATH (o en `vendor/tools/`).
+
+```powershell
+python -m pip install -r requirements.txt
+python main.py                      # la app
+python cli.py formatos              # la línea de órdenes
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1   # instalador y ZIP portátil
+```
+
+Opcionales: Pandoc (más conversiones de documentos) y Microsoft Word o LibreOffice (Word a PDF con la máxima
+fidelidad).
 
 ## Estructura
 
 ```
 main.py              ventana, instancia única, arrastrar y soltar
-cli.py               línea de comandos (navaja/cli.py)
+cli.py               línea de órdenes (navaja/cli.py)
+navaja/brand.py      nombre, versión, carpetas, puertos e identificadores de Windows
 navaja/registry.py   catálogo: cada operación declara entradas, salidas y opciones
 navaja/jobs.py       cola de trabajos en paralelo, progreso, cancelación, nombres de salida
-navaja/engines/      un módulo por tipo de archivo
+navaja/engines/      un motor por tipo de archivo
 navaja/api.py        lo que la interfaz puede pedir a Python
-navaja/viewer.py     Abrir: servidor local con rangos, forma de onda, carátulas, copias para ver
-ui/                  interfaz (HTML, CSS y JS sin compilación)
-ui/js/player.js      lo que suena (un único <audio>), cola, modos, teclas multimedia
-ui/js/wave.js        forma de onda en <canvas> y el bucle de animación común
-ui/js/imageview.js   visor de fotos: precarga, zoom hasta el píxel, cuentagotas
-ui/js/videoview.js   vídeo: directo o al vuelo (/tx/), deslizar, 2×, miniaturas (/story/), lista
-ui/float.html        ventana aparte (ui/js/float.js, ui/css/float.css): mini reproductor, vídeo, fotos, PDF
+navaja/remote.py     acceso desde el móvil (servidor local, vinculación, enlaces firmados)
+navaja/license.py    licencia (Lemon Squeezy)
+navaja/updates.py    aviso de versiones nuevas (GitHub Releases)
+navaja/viewer.py     Abrir: servidor local con rangos, forma de onda, carátulas, vídeo al vuelo
 navaja/files.py      explorador: listados, Papelera, portapapeles, búsqueda, ZIP, lotes
-ui/js/views/files.js explorador: lista virtualizada, recuadro, columnas, pestañas, deshacer
-ui/js/quicklook.js   vista rápida (Espacio)        ui/js/batchrename.js  nombres en lote
-ui/js/fxpalette.js   Ir a carpeta (Ctrl+P) y atajos (F1)
-scripts/             servidor de desarrollo, icono, pruebas de punta a punta de Abrir
-tests/               muestras y banco de pruebas de todas las conversiones
+ui/                  interfaz de escritorio (HTML, CSS y JS sin compilación)
+ui/remote/           web del móvil (PWA)
+packaging/           PyInstaller, Inno Setup y script de compilación
+site/                web pública y páginas legales
+docs/                plan, lanzamiento y contrato de la web del móvil
+tests/               pruebas unitarias y banco de conversiones
 ```
 
-Añadir una conversión nueva es escribir una función con `@operation(...)` en su
-motor: la interfaz y la línea de comandos la recogen solas.
-
-La interfaz no lee archivos del disco: `viewer.MediaServer` los sirve desde
-`127.0.0.1` con un token por sesión, solo los que se han abierto, y admite
-peticiones por rangos para saltar en el audio. La forma de onda llega por partes
-mientras FFmpeg decodifica (50 picos por segundo) y se guarda en caché.
-
-Arranque rápido: los motores se cargan en segundo plano mientras se abre la
-ventana, y PyMuPDF, trimesh y pandas se importan la primera vez que se usan
-(`tools.LazyModule`; Api los precarga 2 s después). Si un motor necesita una
-librería pesada, que la importe así y no en la cabecera del módulo.
+Añadir una conversión nueva es escribir una función con `@operation(...)` en su motor: la ventana, la línea de
+órdenes y la web del móvil la recogen solas.
 
 ## Desarrollo
 
 ```bash
-python tests/make_fixtures.py         # genera muestras de cada formato
-python tests/run_all.py [--only pdf]  # prueba todas las conversiones
-python -m unittest discover -s tests -p test_viewer.py   # servidor, picos, metadatos, imágenes
-python scripts/servidor_dev.py        # interfaz en http://127.0.0.1:8765/?dev
-python scripts/probar_reproductor.py 8766 [--fotos <imagen>]   # Abrir de punta a punta (Edge sin ventana)
-python scripts/probar_arranque.py <audio, foto o vídeo> [otro]  # cuánto tarda la app real en abrir
-python -m unittest tests.test_video                              # vídeo: planes, conversión al vuelo, miniaturas
-python -m unittest tests.test_files tests.test_files_extra      # explorador (backend)
-python scripts/probar_archivos.py 8767                          # explorador con teclado (20 000 archivos)
-python scripts/probar_archivos_raton.py 8767                    # explorador con ratón real (doble clic, recuadro…)
-python -m navaja.winshell uninstall   # quita accesos directos, clic derecho y «Abrir con»
+python -m unittest discover -s tests -p "test_*.py"   # pruebas unitarias
+python tests/make_fixtures.py && python tests/run_all.py [--only pdf]   # todas las conversiones
+python scripts/servidor_dev.py 8765                    # interfaz en http://127.0.0.1:8765/?dev
+python tests/remote_mock.py 8791                       # web del móvil con datos falsos
 ```
 
-`?dev&demo=open&view=open&file=<ruta>` abre ese archivo en el servidor de
-desarrollo. Para probar la app real sin tocar la del usuario: `NAVAJA_HOME`
-(otra carpeta de ajustes y caché), `NAVAJA_PORT` (otra instancia única) y
-`NAVAJA_TIMING=1` (apunta tiempos en `arranque.log`).
+Variables para probar sin tocar una instalación: `NAVAJA_HOME` (ajustes y caché), `NAVAJA_PORT`,
+`NAVAJA_UI_PORT`, `NAVAJA_REMOTE_PORT` (puertos) y `NAVAJA_REMOTE_DIR` (carpeta de lo que va y viene del móvil).

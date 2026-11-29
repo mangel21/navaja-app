@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Código abierto y licencias · Navaja</title>
+  <meta name="description" content="Licencia AGPL-3.0 de Navaja y resumen de los componentes de software libre y tipografías de terceros utilizados.">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="assets/navaja.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Navaja, inicio">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span class="brand-name">Navaja</span>
+      </a>
+      <nav class="site-nav" aria-label="Principal">
+        <a class="nav-link" href="index.html#funciones">Funciones</a>
+        <a class="nav-link" href="movil.html">Móvil</a>
+        <a class="nav-link" href="index.html#comprar">Precio</a>
+        <a class="nav-link" href="https://github.com/mangel21/navaja-app">Código</a>
+      </nav>
+      <a class="btn primary sm header-cta" href="index.html#comprar">Comprar</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="page-head">
+      <div class="wrap-prose">
+        <p class="eyebrow">Software libre · GNU AGPL-3.0</p>
+        <h1>Código abierto y licencias</h1>
+        <p class="page-lead">Navaja es software libre y se apoya en herramientas abiertas de probada calidad. Aquí tienes los enlaces al código fuente y el resumen de componentes de terceros.</p>
+      </div>
+    </section>
+
+    <div class="prose">
+      <div class="wrap-prose">
+        <h2>Licencia de Navaja</h2>
+        <p>El código fuente de Navaja se publica bajo la <strong>GNU Affero General Public License v3.0 (AGPL-3.0)</strong>. Puedes consultar el código, compilar tu propia copia o estudiar cómo funciona cada motor directamente en el repositorio:</p>
+        <ul>
+          <li>Repositorio oficial: <a href="https://github.com/mangel21/navaja-app">github.com/mangel21/navaja-app</a></li>
+          <li>Texto completo de la licencia: <a href="https://github.com/mangel21/navaja-app/blob/main/LICENSE">LICENSE (AGPL-3.0)</a></li>
+          <li>Avisos detallados de terceros: <a href="https://github.com/mangel21/navaja-app/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a></li>
+        </ul>
+
+        <h2>Componentes de terceros</h2>
+        <p>Este es el resumen de las principales bibliotecas, programas y tipografías que usa la edición pública de Navaja y esta web. Las versiones exactas y los textos íntegros de cada aviso se mantienen actualizados en <a href="https://github.com/mangel21/navaja-app/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Componente</th>
+              <th>Para qué se usa</th>
+              <th>Licencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Componente">FFmpeg</td>
+              <td data-label="Uso">Conversión, compresión, recorte y extracción de vídeo y audio (incluido en el instalador).</td>
+              <td class="mono-cell" data-label="Licencia">LGPL / GPL</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">PyMuPDF (fitz)</td>
+              <td data-label="Uso">Edición, compresión, cifrado y conversión de documentos PDF.</td>
+              <td class="mono-cell" data-label="Licencia">AGPL-3.0</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">pdf2docx</td>
+              <td data-label="Uso">Conversión de PDF a documentos de Word (DOCX).</td>
+              <td class="mono-cell" data-label="Licencia">AGPL-3.0</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Pillow</td>
+              <td data-label="Uso">Conversión, compresión y miniaturas de imágenes.</td>
+              <td class="mono-cell" data-label="Licencia">MIT-CMU</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">pillow-heif</td>
+              <td data-label="Uso">Lectura y escritura de fotos HEIC y HEIF del iPhone.</td>
+              <td class="mono-cell" data-label="Licencia">BSD-3-Clause</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">pywebview</td>
+              <td data-label="Uso">Ventana nativa de Windows mediante Microsoft Edge WebView2.</td>
+              <td class="mono-cell" data-label="Licencia">BSD-3-Clause</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">pandas y openpyxl</td>
+              <td data-label="Uso">Conversión de hojas de cálculo (XLSX, ODS) y datos tabulares (CSV, JSON, XML).</td>
+              <td class="mono-cell" data-label="Licencia">BSD-3 / MIT</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">trimesh</td>
+              <td data-label="Uso">Conversión, escalado y miniaturas de mallas y modelos 3D.</td>
+              <td class="mono-cell" data-label="Licencia">MIT</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">MarkItDown</td>
+              <td data-label="Uso">Conversión de documentos a texto Markdown.</td>
+              <td class="mono-cell" data-label="Licencia">MIT</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">pywin32</td>
+              <td data-label="Uso">Integración con Windows (portapapeles, accesos directos y automatización COM).</td>
+              <td class="mono-cell" data-label="Licencia">PSF-2.0</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Lucide</td>
+              <td data-label="Uso">Iconos de la interfaz de escritorio de Navaja.</td>
+              <td class="mono-cell" data-label="Licencia">ISC</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Barlow y Barlow Semi Condensed</td>
+              <td data-label="Uso">Tipografía principal y de etiquetas de formato (<a href="assets/fonts/LICENSE-Barlow.txt">ver licencia</a>).</td>
+              <td class="mono-cell" data-label="Licencia">OFL-1.1</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">JetBrains Mono</td>
+              <td data-label="Uso">Tipografía monoespaciada para rutas, medidas y código (<a href="assets/fonts/LICENSE-JetBrainsMono.txt">ver licencia</a>).</td>
+              <td class="mono-cell" data-label="Licencia">OFL-1.1</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Herramientas externas opcionales</h2>
+        <p>Si ya tienes instalados <strong>Pandoc</strong> (GPL-2.0+), <strong>LibreOffice</strong> (MPL-2.0) o <strong>Microsoft Office</strong> en tu ordenador, Navaja los detecta y los utiliza para ampliar las conversiones entre formatos de documentos. Ninguno de ellos se redistribuye dentro del instalador de la versión 1.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span>Navaja · Conversor y editor de PDF local para Windows</span>
+      </div>
+      <nav class="footer-links" aria-label="Pie de página">
+        <a href="movil.html">Guía del móvil</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="terminos.html">Términos</a>
+        <a href="aviso-legal.html">Aviso legal</a>
+        <a href="licencias.html">Licencias</a>
+        <a href="https://github.com/mangel21/navaja-app">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
