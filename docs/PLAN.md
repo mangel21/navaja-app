@@ -10,7 +10,8 @@ Miguel Ángel (`Escritorio\Navaja`) sigue aparte y no se toca.
 |---|---|---|
 | Código | Abierto, licencia **AGPL-3.0** | PyMuPDF y pdf2docx son AGPL. Con el código publicado se pueden usar sin pagar la licencia comercial de Artifex, y FFmpeg (GPL) y Pandoc (GPL) encajan. |
 | Qué se cobra | El **instalador firmado con actualizaciones**, pago único, con licencia | El modelo de Sublime Text o Ardour: todo funciona sin licencia, con un recordatorio discreto. Quien sabe compilar puede hacerlo, pero la mayoría paga por la comodidad. |
-| Tienda | **Lemon Squeezy** (comerciante registrado) | Cobra, emite factura y liquida el IVA de cada país de la UE. Genera y valida las claves de licencia con una API pública. Paddle sería la alternativa. |
+| Precio | **4,99 € de pago único, IVA incluido** (criterio de Miguel Ángel: 5 € como máximo) | Precio de impulso para un uso de varias veces al mes. Cuentas y comisiones en `docs/PRECIO.md`. |
+| Tienda | **Polar** (comerciante registrado), pendiente de confirmar | Cobra, emite factura, liquida el IVA y genera y valida claves de licencia. A 4,99 € es la que más deja (≈ 3,56 €). Lemon Squeezy, la primera opción, cerró las altas el 16-11-2026. |
 | Descargas de vídeo | **Fuera** de la edición pública | Vender un descargador de YouTube, Instagram o Spotify choca con sus condiciones y con el copyright, y las pasarelas de pago cierran esas cuentas. Siguen en la Navaja personal. |
 | Plataforma | Windows 10/11 de 64 bits | Es donde ya funciona todo (WebView2, GPU, Explorador). macOS sería una versión 2. |
 | Móvil | Web instalable (PWA) que sirve la propia Navaja del PC, por **Tailscale** | Como T3 Code: el PC hace el trabajo y el móvil manda. Sin servidores propios ni cuentas, y el archivo no pasa por internet. `tailscale serve` da HTTPS sin abrir puertos ni tocar el firewall. |
@@ -27,7 +28,7 @@ sin subirlos a ninguna web.
   explorador, los visores y el lector de PDF, las ventanas aparte, «Abrir con» y las descargas, que siguen en la
   Navaja personal.
 - **Acceso desde el móvil** (`navaja/remote.py`, `ui/remote/`): subir fotos, vídeos o PDF del móvil y convertirlos en el PC; explorar las carpetas del PC, convertir lo que haya allí y bajar el resultado al móvil; ver el progreso y cancelar. Contrato en `docs/REMOTE_API.md`.
-- **Licencia** (`navaja/license.py`): activar, comprobar y liberar la clave de Lemon Squeezy desde Ajustes.
+- **Licencia** (`navaja/license.py`): activar, comprobar y liberar la clave de Polar desde Ajustes.
 - **Actualizaciones** (`navaja/updates.py`): aviso cuando hay una versión nueva en GitHub Releases (desactivable).
 - **Empaquetado** (`packaging/`): PyInstaller (carpeta con `Navaja.exe` y `navaja-cli.exe`), FFmpeg incluido, instalador por usuario con Inno Setup (sin permisos de administrador), versión portátil en ZIP y compilación en GitHub Actions al publicar una etiqueta `v*`.
 - **Web** (`site/`): portada con capturas, precio, preguntas frecuentes, guía del móvil y páginas legales (privacidad, términos, aviso legal, licencias).
@@ -54,6 +55,6 @@ sin subirlos a ninguna web.
 
 ## Lo que solo puede decidir Miguel Ángel
 
-Precio (la web propone 19 € de pago único), cómo factura (autónomo o sociedad; Lemon Squeezy liquida el IVA, pero
+Precio (la web propone 4,99 € de pago único, IVA incluido), cómo factura (autónomo o sociedad; la tienda liquida el IVA, pero
 los ingresos se declaran), dominio, nombre definitivo (comprobar en la EUIPO que «Navaja» está libre en software),
-cuenta de Lemon Squeezy, certificado de firma de código y cuándo publicar el repositorio. Detalle en `docs/LANZAMIENTO.md`.
+tienda (Polar recomendada), certificado de firma de código y cuándo publicar el repositorio. Detalle en `docs/LANZAMIENTO.md`.

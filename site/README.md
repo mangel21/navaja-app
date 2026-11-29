@@ -20,8 +20,8 @@ Abre `http://127.0.0.1:8080/` en el navegador.
    - `[DIRECCIÓN]`
    - `[EMAIL DE CONTACTO]`
    - `[FECHA DE PUBLICACIÓN]` (en `privacidad.html` y `terminos.html`)
-2. **Enlace de compra de Lemon Squeezy**: sustituye los enlaces provisionales `href="#comprar"` del botón de compra definitivo en `site/index.html` (y retira la nota provisional bajo los botones de la sección `#comprar`) cuando la tienda esté abierta.
-3. **Precio definitivo**: ahora figura `19 €` como precio provisional en `site/index.html` y `site/terminos.html`. Si cambia, actualiza ambos archivos.
+2. **Enlace de compra de la tienda (Polar)**: sustituye los enlaces provisionales `href="#comprar"` del botón de compra definitivo en `site/index.html` (y retira la nota provisional bajo los botones de la sección `#comprar`) cuando la tienda esté abierta.
+3. **Precio definitivo**: ahora figura `4,99 €` (IVA incluido, techo de 5 €) como precio provisional en `site/index.html` y `site/terminos.html`. Si cambia, actualiza ambos archivos.
 4. **Dominio definitivo**: `site/robots.txt`, `site/sitemap.xml` y `site/aviso-legal.html` usan el dominio provisional `https://navaja.app`. Cámbialo si se registra otro dominio.
 5. **Repositorio y descargas**: los enlaces apuntan a `https://github.com/mangel21/navaja-app` y `https://github.com/mangel21/navaja-app/releases/latest`. Cámbialos si el repositorio cambia de nombre o propietario.
 

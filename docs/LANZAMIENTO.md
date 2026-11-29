@@ -8,9 +8,9 @@ puede abrir Miguel Ángel. Orden recomendado: de arriba abajo.
 - [ ] **Nombre.** Busca «Navaja» en la EUIPO (eSearch plus) y en la OEPM, clase 9 (software). Si hay una marca
       parecida en software, mejor cambiar ahora: el nombre está en `navaja/brand.py` (`NAME`), en la web y en el
       instalador. El identificador interno (`SLUG = "NavajaApp"`) no hace falta cambiarlo.
-- [ ] **Precio.** La web dice 19 € de pago único (provisional). Está en `site/index.html` (busca «19 €») y lo cobra
-      la tienda.
-- [ ] **Cómo facturas.** Lemon Squeezy es el comerciante registrado: cobra, emite la factura al cliente y liquida
+- [ ] **Precio.** 4,99 € de pago único con IVA incluido (techo de 5 €). Cuentas por tienda en `docs/PRECIO.md`. Está en
+      `site/index.html` y `site/terminos.html` (busca «4,99 €»).
+- [ ] **Cómo facturas.** La tienda (Polar) es el comerciante registrado: cobra, emite la factura al cliente y liquida
       el IVA de cada país. Tú recibes los pagos como ingresos y los declaras. En España, vender de forma habitual
       suele exigir el alta en Hacienda y, según los ingresos, en autónomos. Pregúntalo a un gestor antes de
       la primera venta.
@@ -21,11 +21,13 @@ puede abrir Miguel Ángel. Orden recomendado: de arriba abajo.
 - [ ] **GitHub.** Crea el repositorio `mangel21/navaja-app` (o el nombre que elijas: `brand.REPO`) y sube este código.
       Puede estar privado hasta el lanzamiento; la comprobación de versiones simplemente no encuentra nada.
       Al hacerlo público, el código queda bajo AGPL-3.0 (ya está en `LICENSE`).
-- [ ] **Lemon Squeezy.** Crea la tienda y un producto «Navaja» de pago único con **claves de licencia activadas**
-      (límite de 3 activaciones, sin caducidad). Apunta el número de tienda y de producto en `navaja/brand.py`
-      (`LEMON_STORE_ID`, `LEMON_PRODUCT_ID`): así Navaja solo acepta claves de ese producto. El enlace de pago va
-      en `brand.STORE_URL` y en el botón «Comprar» de `site/index.html`.
-      Prueba una compra en modo de pruebas y activa la clave en Ajustes → Licencia.
+- [ ] **Polar** (Lemon Squeezy ya no admite tiendas nuevas desde el 16-11-2026). Crea la organización y un producto
+      «Navaja» de pago único a 4,99 € **con el IVA incluido en el precio** (compruébalo: si la tienda suma el IVA
+      encima, en algunos países pasaría de 5 €), con el beneficio **License Keys** (límite de 3 activaciones, sin
+      caducidad). Pon el número de organización en `brand.POLAR_ORG_ID` y, si quieres, el del beneficio en
+      `brand.POLAR_BENEFIT_ID`. El enlace de pago va en `brand.STORE_URL` y en los botones «Comprar» de la web.
+      Prueba una compra en el entorno de pruebas (`NAVAJA_POLAR_API=https://sandbox-api.polar.sh`) y activa la
+      clave en Ajustes → Licencia.
 - [ ] **Dominio.** La web y la app usan `navaja.app` de forma provisional (`brand.WEBSITE`, enlaces de la guía del
       móvil en Ajustes, `site/sitemap.xml`). Compra el que prefieras y cámbialo en esos sitios.
 

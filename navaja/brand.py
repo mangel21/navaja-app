@@ -23,9 +23,11 @@ WEBSITE = os.environ.get("NAVAJA_WEBSITE", "https://navaja.app")
 STORE_URL = os.environ.get("NAVAJA_STORE_URL", "https://navaja.app/#comprar")
 REPO = os.environ.get("NAVAJA_REPO", "mangel21/navaja-app")  # GitHub: código y versiones publicadas
 SUPPORT_EMAIL = os.environ.get("NAVAJA_SUPPORT", "")
-# Lemon Squeezy: con estos dos números, solo valen las claves de esta tienda y este producto (0 = no se comprueba).
-LEMON_STORE_ID = int(os.environ.get("NAVAJA_LEMON_STORE", 0))
-LEMON_PRODUCT_ID = int(os.environ.get("NAVAJA_LEMON_PRODUCT", 0))
+# Tienda y licencias: Polar (navaja/license.py). El número de organización no es secreto: va dentro de la app.
+# Vacío = esta copia no está conectada a ninguna tienda (la app funciona igual, sin poder activar claves).
+POLAR_ORG_ID = os.environ.get("NAVAJA_POLAR_ORG", "")
+POLAR_BENEFIT_ID = os.environ.get("NAVAJA_POLAR_BENEFIT", "")  # si se fija, solo valen las claves de ese beneficio
+POLAR_API = os.environ.get("NAVAJA_POLAR_API", "https://api.polar.sh")  # pruebas: https://sandbox-api.polar.sh
 
 FROZEN = bool(getattr(sys, "frozen", False))  # empaquetada con PyInstaller
 # Donde están ui/, el icono y demás recursos. Empaquetada, PyInstaller los deja en sys._MEIPASS.

@@ -38,13 +38,13 @@ lo que haya allí y bajarte el resultado. Detalles técnicos: [docs/REMOTE_API.m
 
 ## Privacidad
 
-Navaja no envía telemetría. Solo se conecta a internet para activar o comprobar la licencia (Lemon Squeezy), para
+Navaja no envía telemetría. Solo se conecta a internet para activar o comprobar la licencia (Polar), para
 mirar si hay una versión nueva en GitHub (desactivable en Ajustes) y para el acceso desde el móvil, que va entre tus
 dispositivos por Tailscale.
 
 ## Licencia y precio
 
-El código es libre (AGPL-3.0): puedes compilarlo y usarlo. El instalador oficial se vende con pago único e incluye
+El código es libre (AGPL-3.0): puedes compilarlo y usarlo. El instalador oficial se vende con un pago único de 4,99 € (IVA incluido) e incluye
 las actualizaciones de la versión 1 en hasta tres ordenadores. Sin licencia, la app funciona entera y solo enseña un
 recordatorio discreto. Comprarla paga el desarrollo.
 
@@ -90,7 +90,7 @@ navaja/jobs.py       cola de trabajos en paralelo, progreso, cancelación, nombr
 navaja/engines/      un motor por tipo de archivo
 navaja/api.py        lo que la interfaz puede pedir a Python
 navaja/remote.py     acceso desde el móvil (servidor local, vinculación, enlaces firmados)
-navaja/license.py    licencia (Lemon Squeezy)
+navaja/license.py    licencia (Polar)
 navaja/updates.py    aviso de versiones nuevas (GitHub Releases)
 navaja/files.py      carpetas del PC para el móvil: listados, unidades, Papelera
 ui/                  interfaz de escritorio (HTML, CSS y JS sin compilación)
