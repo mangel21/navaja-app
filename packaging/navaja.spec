@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+import json
 import shutil
 import sys
 from importlib.metadata import distribution
@@ -37,10 +38,15 @@ def wheel_licenses():
                     yield str(source), str(Path("licenses") / name / entry.parent)
 
 
-tool_files = [
-    (f"tools/{name}", str(root / "vendor" / "tools" / name), "DATA")
-    for name in ("ffmpeg.exe", "ffprobe.exe", "LICENSE-FFmpeg.txt")
-]
+ffmpeg_tools = root / "vendor" / "tools"
+ffmpeg_pin = json.loads((root / "packaging" / "ffmpeg-lock.json").read_bytes())["binary"]
+ffmpeg_licenses = ffmpeg_tools / Path(ffmpeg_pin["name"]).stem / "licenses"
+# Las DLL solo se cargan en los procesos de FFmpeg y FFprobe, junto a sus ejecutables.
+tool_files = [(f"tools/{name}", str(ffmpeg_tools / name), "DATA") for name in ffmpeg_pin["files"]]
+tool_files.extend(
+    (f"tools/licenses/{path.relative_to(ffmpeg_licenses).as_posix()}", str(path), "DATA")
+    for path in ffmpeg_licenses.rglob("*") if path.is_file()
+)
 datas = [
     (str(root / "ui"), "ui"),
     (str(Path(sys.base_prefix) / "LICENSE.txt"), "licenses/Python"),

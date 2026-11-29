@@ -43,6 +43,17 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Descargar la réplica privada de FFmpeg
+        if: vars.NAVAJA_FFMPEG_MIRROR_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAVAJA_FFMPEG_MIRROR_TAG: ${{ vars.NAVAJA_FFMPEG_MIRROR_TAG }}
+        shell: pwsh
+        run: |
+          $lock = Get-Content packaging/ffmpeg-lock.json -Raw | ConvertFrom-Json
+          gh release download "$env:NAVAJA_FFMPEG_MIRROR_TAG" --repo "$env:GITHUB_REPOSITORY" --dir "$env:NAVAJA_BUILD_DIR" --clobber --pattern $lock.binary.name --pattern $lock.source.name
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Compilar los ejecutables de Navaja
         env:
           NAVAJA_FFMPEG_BINARY_MIRROR: ${{ vars.NAVAJA_FFMPEG_BINARY_MIRROR }}
@@ -155,7 +166,7 @@ jobs:
       - name: Preparar las fuentes correspondientes de FFmpeg
         shell: pwsh
         env:
-          NAVAJA_FFMPEG_CACHE_MIRROR: ${{ vars.NAVAJA_FFMPEG_CACHE_MIRROR }}
+          NAVAJA_FFMPEG_SOURCE_MIRROR: ${{ vars.NAVAJA_FFMPEG_SOURCE_MIRROR }}
         run: |
           $dir = $env:NAVAJA_BUILD_DIR
           python packaging/ffmpeg_sources.py --version $env:NAVAJA_VERSION --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
@@ -171,6 +182,5 @@ jobs:
           $setup = Join-Path $dir "Navaja-$version-setup.exe"
           $portable = Join-Path $dir "Navaja-$version-portable.zip"
           $sources = Join-Path $dir "Navaja-$version-ffmpeg-sources.zip"
-          $deps = Join-Path $dir "Navaja-$version-ffmpeg-sources-dependencies.zip"
-          gh release create $env:GITHUB_REF_NAME $setup "$setup.sha256" $portable "$portable.sha256" $sources "$sources.sha256" $deps "$deps.sha256" --verify-tag --draft --generate-notes --title "Navaja $version"
+          gh release create $env:GITHUB_REF_NAME $setup "$setup.sha256" $portable "$portable.sha256" $sources "$sources.sha256" --verify-tag --draft --generate-notes --title "Navaja $version"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

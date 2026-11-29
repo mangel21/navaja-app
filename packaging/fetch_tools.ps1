@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$CacheDir = (Join-Path $env:LOCALAPPDATA 'NavajaBuild')
+    [string]$CacheDir = (Join-Path $env:LOCALAPPDATA 'NavajaBuild'),
+    [string]$MirrorUrl = $env:NAVAJA_FFMPEG_BINARY_MIRROR
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,7 +9,7 @@ Set-StrictMode -Version Latest
 
 $pin = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ffmpeg-lock.json') -Raw | ConvertFrom-Json).binary
 $archiveName = $pin.name
-$url = if ($env:NAVAJA_FFMPEG_BINARY_MIRROR) { $env:NAVAJA_FFMPEG_BINARY_MIRROR } else { $pin.url }
+$url = if ($MirrorUrl) { $MirrorUrl } else { $pin.url }
 $expectedHash = $pin.sha256
 
 $null = New-Item -ItemType Directory -Force -Path $CacheDir
@@ -32,12 +33,23 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($archive)
 try {
     $folder = [IO.Path]::GetFileNameWithoutExtension($archiveName)
-    foreach ($file in @('ffmpeg.exe', 'ffprobe.exe', 'LICENSE.txt')) {
-        $member = if ($file -eq 'LICENSE.txt') { "$folder/$file" } else { "$folder/bin/$file" }
+    foreach ($file in $pin.files.PSObject.Properties) {
+        $member = "$folder/bin/$($file.Name)"
         $entry = $zip.GetEntry($member)
         if ($null -eq $entry) { throw "No se encuentra $member en $archiveName." }
-        $target = if ($file -eq 'LICENSE.txt') { 'LICENSE-FFmpeg.txt' } else { $file }
-        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $destination $target), $true)
+        $target = Join-Path $destination $file.Name
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+        if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $file.Value) {
+            throw "SHA-256 incorrecto: $member."
+        }
+    }
+    $prefix = "$folder/licenses/"
+    foreach ($entry in $zip.Entries) {
+        if ($entry.FullName.StartsWith($prefix) -and $entry.Name) {
+            $target = Join-Path $destination $entry.FullName
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target)
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+        }
     }
 } finally {
     $zip.Dispose()

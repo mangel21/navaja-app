@@ -33,11 +33,11 @@ puede abrir Miguel Ángel. Orden recomendado: de arriba abajo.
 
 ## 2 bis. FFmpeg y la GPL
 
-Navaja usa FFmpeg de BtbN para Windows x64, variante estática `win64-gpl-8.1`. Conserva H.264 por CPU con `libx264`, MP3, AAC, VP9, Opus y la decodificación HEVC.
+Navaja usa la compilación compartida GPL de TAS-FFMPEG 9.0.2 para Windows x64. Usa `nv-codec-headers` 12.1.14.0 y se ha probado con una RTX 3060 Laptop y el controlador 551.61. Conserva H.264 por CPU con `libx264`, MP3, AAC, VP9, Opus y la decodificación HEVC. [Release del proveedor](https://github.com/NevermindNilas/TAS-FFMPEG/releases/tag/v9.0.2)
 
-El borrador de cada versión incluye el instalador, el portátil y los ZIP `Navaja-<versión>-ffmpeg-sources.zip` y `Navaja-<versión>-ffmpeg-sources-dependencies.zip`. Mantén ambos ZIP accesibles gratuitamente en la misma página desde la que ofreces ambos binarios, también si el enlace de descarga se entrega tras el pago. Los dos ZIP incluyen las fuentes fijadas de FFmpeg y sus dependencias, la receta y los parches de BtbN, las opciones de compilación y el manifiesto SHA-256. [GPLv3, apartado 6(d)](https://www.gnu.org/licenses/gpl-3.0.html#section6)
+El borrador de cada versión incluye el instalador, el portátil y `Navaja-<versión>-ffmpeg-sources.zip`. Mantén el ZIP de fuentes accesible gratuitamente en la misma página desde la que ofreces los binarios, también si el enlace de descarga se entrega tras el pago. El ZIP incluye el archivo de fuentes correspondientes del proveedor con FFmpeg, sus dependencias y la receta de compilación. También contiene las opciones de compilación y el manifiesto SHA-256.
 
-Para generar los ZIP en local, después de `packaging/build.ps1`, ejecuta desde la raíz del repositorio:
+Para generar el ZIP de fuentes en local, después de `packaging/build.ps1`, ejecuta desde la raíz del repositorio:
 
 ```powershell
 $dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild'
@@ -45,7 +45,15 @@ $version = python -c 'from navaja.brand import VERSION; print(VERSION)'
 python packaging/ffmpeg_sources.py --version $version --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
 ```
 
-Conserva los archivos verificados de `ffmpeg-lock.json` en la caché local. El artefacto de dependencias del proveedor caduca el 12 de diciembre de 2026 y la release diaria del binario también tiene retención limitada. Para seguir compilando en un runner nuevo, conserva copias de los archivos originales y configura las variables de GitHub Actions `NAVAJA_FFMPEG_BINARY_MIRROR` y `NAVAJA_FFMPEG_CACHE_MIRROR` con URLs que pueda leer el runner. La compilación exige los mismos SHA-256 incluso al usar esas copias.
+La compilación se descarga de una release de versión de TAS-FFMPEG. Conserva una copia de los dos archivos originales de `packaging/ffmpeg-lock.json` para poder reconstruir los paquetes si cambia la disponibilidad de esa release. Para alojarlos en una release propia de `mangel21/navaja-app`, usa un tag que empiece por `ffmpeg-` y ejecuta lo siguiente cuando el commit de empaquetado esté en el remoto y tengas permiso para crear la release:
+
+```powershell
+$dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild'
+$lock = Get-Content packaging/ffmpeg-lock.json -Raw | ConvertFrom-Json
+gh release create ffmpeg-tas-9.0.2 --repo mangel21/navaja-app --target main --title "Copia de TAS-FFMPEG 9.0.2" "$dir/$($lock.binary.name)" "$dir/$($lock.source.name)"
+```
+
+Para usar la copia privada desde CI, configura `NAVAJA_FFMPEG_MIRROR_TAG=ffmpeg-tas-9.0.2` en las variables de Actions. El workflow descarga ambos archivos con el token del repositorio. En local puedes llenar la misma caché con `gh release download ffmpeg-tas-9.0.2 --repo mangel21/navaja-app --dir "$dir"`. Para réplicas accesibles por URL directa, usa `NAVAJA_FFMPEG_BINARY_MIRROR` y `NAVAJA_FFMPEG_SOURCE_MIRROR`. `packaging/fetch_tools.ps1` también admite `-MirrorUrl`. Todas las copias se verifican contra los SHA-256 del lock.
 
 ## 3. Firma de código
 

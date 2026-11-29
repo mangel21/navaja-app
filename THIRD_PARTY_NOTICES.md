@@ -79,9 +79,9 @@ Navaja se distribuye bajo la [GNU AGPL v3](LICENSE). El [repositorio de Navaja](
 
 ## FFmpeg y FFprobe
 
-Navaja incluye `tools/ffmpeg.exe` y `tools/ffprobe.exe` de la [compilación estática GPL de BtbN para Windows x64](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-28-13-45), versión `n8.1.3-1004-g8524289d26-20261128` (variante `win64-gpl-8.1`). SHA-256 del ZIP original: `0e0d8bf362390c7cb997979d8826131abc9b6f98bb7cf4ae579db417fa074139`. La compilación activa `--enable-gpl --enable-version3` y se distribuye bajo GPL-3.0-or-later. El texto de la licencia está en `tools/LICENSE-FFmpeg.txt`.
+Navaja incluye `tools/ffmpeg.exe`, `tools/ffprobe.exe` y sus DLL de la compilación compartida GPL de TAS-FFMPEG 9.0.2 para Windows x64. El ZIP original tiene SHA-256 `148dfe8595ebf10a217d7e56fef732bcb2fabd3e33dfc4a37accf76f864ba19b`. La compilación activa `--enable-gpl` y se distribuye bajo GPL-2.0-or-later. Los avisos y textos de licencia del proveedor están en `tools/licenses/`. [Release de TAS-FFMPEG](https://github.com/NevermindNilas/TAS-FFMPEG/releases/tag/v9.0.2)
 
-En la misma [página de la versión de Navaja](https://github.com/mangel21/navaja-app/releases) que ofrece el instalador y el portátil, descarga gratis `Navaja-<versión>-ffmpeg-sources.zip` y `Navaja-<versión>-ffmpeg-sources-dependencies.zip`. Juntos contienen el código fuente correspondiente de FFmpeg y de las dependencias de la compilación, sus avisos, la receta de BtbN fijada a su revisión exacta y las opciones que devuelve `tools/ffmpeg.exe -buildconf`.
+Descarga gratis `Navaja-<versión>-ffmpeg-sources.zip` en la misma página que ofrece el instalador y el portátil. Contiene el archivo de fuentes correspondientes que publica TAS-FFMPEG, con FFmpeg, sus dependencias, avisos y receta de compilación, junto con las opciones que devuelve `tools/ffmpeg.exe -buildconf`. [Versiones de Navaja](https://github.com/mangel21/navaja-app/releases)
 
 La DLL de vídeo que forma parte de OpenCV incorpora otra compilación de FFmpeg (libavcodec 63.1.102, libavformat 63.1.102, libavutil 61.1.102 y libswscale 10.1.102). Sus avisos de LGPL-2.1-or-later están en `_internal/cv2/LICENSE-3RD-PARTY.txt`. El proveedor mantiene los [scripts y dependencias de sus ruedas](https://github.com/opencv/opencv-python).
 

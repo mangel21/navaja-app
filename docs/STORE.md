@@ -345,14 +345,13 @@ AGPL. Salidas, de más a menos sólida:
    propias licencias: ver THIRD_PARTY_NOTICES.md dentro de la app.»
 3. Consulta con un gestor o abogado si quieres seguridad jurídica; esto no es asesoramiento.
 
-**FFmpeg (GPL-3.0).** El paquete lleva `tools\ffmpeg.exe` y `ffprobe.exe` de la compilación GPL de BtbN, hecha con
-`--enable-gpl --enable-version3`. Obligaciones que el paquete ya cubre o deben cubrirse:
+**FFmpeg (GPL-2.0-or-later).** El paquete lleva `tools\ffmpeg.exe`, `ffprobe.exe` y sus DLL de TAS-FFMPEG 9.0.2, compilado con `--enable-gpl`.
 
-- El texto de la licencia viaja dentro: `tools\LICENSE-FFmpeg.txt` y `THIRD_PARTY_NOTICES.md` (raíz del paquete).
-- El **código fuente correspondiente** debe poder obtenerse: `Navaja-<versión>-ffmpeg-sources.zip` y
-  `…-ffmpeg-sources-dependencies.zip` en GitHub Releases (los genera `build.ps1`). Dilo en la descripción (ya está) y mantén
+- Los avisos y licencias viajan en `tools\licenses\` y `THIRD_PARTY_NOTICES.md` (raíz del paquete).
+- El **código fuente correspondiente** debe poder obtenerse. Publica `Navaja-<versión>-ffmpeg-sources.zip`
+  en GitHub Releases (lo genera `packaging/ffmpeg_sources.py`). Dilo en la descripción (ya está) y mantén
   el enlace vivo mientras la versión esté en la Store. ❓ Si el repositorio sigue privado, no es accesible: publícalo antes.
-- ❓ Si la Store, al repartir el paquete, añade restricciones que la GPL-3.0 no permite sobre FFmpeg (cifrado del paquete,
+- ❓ Si la Store, al repartir el paquete, añade restricciones que la GPL no permite sobre FFmpeg (cifrado del paquete,
   limitación del número de dispositivos), podría haber conflicto. No he encontrado nada documentado; es lo que más
   conviene preguntar a quien lleve lo jurídico.
 
