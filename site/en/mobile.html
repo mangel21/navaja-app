@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Use Navaja from your phone · Navaja</title>
+  <meta name="description" content="Step-by-step guide to connect your iPhone or Android to Navaja on your PC over Tailscale and convert files from your phone.">
+  <link rel="alternate" hreflang="es" href="https://navaja.app/movil.html">
+  <link rel="alternate" hreflang="en" href="https://navaja.app/en/mobile.html">
+  <link rel="alternate" hreflang="x-default" href="https://navaja.app/en/mobile.html">
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="../assets/navaja.png">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Navaja, home">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span class="brand-name">Navaja</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html#features">Features</a>
+        <a class="nav-link" href="mobile.html" aria-current="page">Mobile</a>
+        <a class="nav-link" href="index.html#buy">Pricing</a>
+        <a class="nav-link" href="https://github.com/mangel21/navaja-app">Source</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <a class="lang-opt" href="../movil.html" hreflang="es" lang="es">ES</a>
+        <span class="lang-opt" aria-current="true">EN</span>
+      </div>
+      <a class="btn primary sm header-cta" href="index.html#buy">Buy</a>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="page-head">
+      <div class="wrap-prose">
+        <p class="eyebrow">Setup guide · iPhone &amp; Android</p>
+        <h1>Use Navaja from your phone</h1>
+        <p class="page-lead">Your PC runs the conversion while your phone sends files or downloads the result from the browser, like an installed app. All you need is Navaja open on Windows and a free Tailscale account.</p>
+      </div>
+    </section>
+
+    <div class="prose">
+      <div class="wrap-prose">
+        <div class="callout">
+          <h2>Why it is private</h2>
+          <p>Only devices signed in to your own Tailscale account can reach the address, and traffic travels encrypted end to end between your phone and your PC with no Navaja servers in between. Every paired phone appears in Settings so you can revoke access at any time.</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">01</span>
+            <div class="step-body">
+              <h2>Install Tailscale on your PC and phone</h2>
+              <p>Install <a href="https://tailscale.com/download">Tailscale</a> on your Windows PC and on your iPhone or Android device. Sign in with the same account on both and check that both show up as connected in your device list.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">02</span>
+            <div class="step-body">
+              <h2>Turn on mobile access in Navaja</h2>
+              <p>Open Navaja on your PC, go to <strong>Settings &rarr; Mobile access</strong> and turn on the toggle. The local server listens only on loopback (<code>127.0.0.1</code>), so you do not need to change Windows Firewall rules or open ports on your router.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">03</span>
+            <div class="step-body">
+              <h2>Click "Publish on Tailscale"</h2>
+              <p>In the same panel, click <strong>Publish on Tailscale</strong>. Navaja runs <code>tailscale serve</code> and sets up a private HTTPS address (such as <code>https://your-pc.your-tailnet.ts.net</code>) reachable only inside your private Tailscale network.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">04</span>
+            <div class="step-body">
+              <h2>Pair your phone with the QR or 6-digit code</h2>
+              <p>Click <strong>Pair a phone</strong> on your PC. You can pair in two ways:</p>
+              <ul>
+                <li><strong>With the QR code:</strong> point your phone camera at it and open the link. Pairing finishes automatically without typing anything.</li>
+                <li><strong>With the 6-digit code:</strong> open the Tailscale address in your phone browser and enter the 6 digits shown on your PC.</li>
+              </ul>
+              <p>Both the QR and the code are single-use and expire after 10 minutes. You can name your phone (for example "iPhone" or "Work phone") to tell devices apart later in Settings.</p>
+            </div>
+          </li>
+
+          <li class="step">
+            <span class="step-num" aria-hidden="true">05</span>
+            <div class="step-body">
+              <h2>Add the web app to your home screen</h2>
+              <p>To open Navaja full-screen without browser bars and keep its icon next to your other apps:</p>
+              <ul>
+                <li><strong>iPhone (Safari):</strong> tap the <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.</li>
+                <li><strong>Android (Chrome or Edge):</strong> open the browser menu and tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
+              </ul>
+            </div>
+          </li>
+        </ol>
+
+        <h2>What you can do from your phone</h2>
+        <ul>
+          <li><strong>Convert phone files on your PC:</strong> send HEIC photos, large videos or PDFs from your gallery or files app. Your PC converts them with its CPU and GPU, and you download the result as soon as it finishes.</li>
+          <li><strong>Work on files already on your PC:</strong> reach your usual Windows folders (Downloads, Documents, Pictures), run a conversion in place, and save next to the original or download to your phone.</li>
+          <li><strong>Track progress and cancel jobs:</strong> watch active jobs in real time (including ones started on the desktop) and cancel any of them from your phone.</li>
+        </ul>
+
+        <h2>Removing a paired phone</h2>
+        <p>If you switch phones or want to revoke access for one device, go to <strong>Settings &rarr; Mobile access</strong> on your PC and remove it from the list. Its session stops working right away.</p>
+
+        <figure class="shot" style="margin-top: 32px;">
+          <div class="shot-frame shot-frame--mobile" style="--ratio: 780 / 1688">
+            <div class="shot-fallback" aria-hidden="true">
+              <span class="shot-fallback-title">Navaja mobile interface</span>
+              <span>assets/shots/movil.png · 780 &times; 1688</span>
+            </div>
+            <img src="../assets/shots/movil.png" width="780" height="1688" loading="lazy" alt="Screen of the installable Navaja web app on a phone showing active jobs and PC folders">
+          </div>
+          <figcaption style="text-align: center;">Installable web app view on a phone, connected to your PC over Tailscale.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><polygon points="3.09,21.74 8.85,17.24 7.67,26.86 1.91,31.36"/><polygon points="10.29,16.11 13.80,13.37 12.62,22.99 9.11,25.73"/><polygon points="15.24,12.24 18.75,9.50 17.57,19.12 14.06,21.87"/><polygon points="20.19,8.38 23.70,5.63 22.52,15.25 19.01,18.00"/><polygon points="25.14,4.51 30.09,0.64 28.91,10.26 23.96,14.13"/></svg>
+        <span>Navaja · Local file converter and PDF editor for Windows</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="mobile.html">Mobile guide</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="../aviso-legal.html" hreflang="es">Legal notice (Spanish)</a>
+        <a href="licenses.html">Licenses</a>
+        <a href="https://github.com/mangel21/navaja-app">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

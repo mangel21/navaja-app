@@ -292,6 +292,43 @@ kbd {
   color: var(--fg);
 }
 
+/* Selector de idioma -------------------------------------------------------- */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  font: 500 12px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  flex: none;
+}
+
+.lang-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 3px;
+  text-decoration: none;
+  color: var(--fg-3);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+a.lang-opt:hover {
+  color: var(--fg);
+  background: var(--raise);
+}
+
+.lang-opt[aria-current="true"] {
+  background: var(--raise-2);
+  color: var(--fg);
+  font-weight: 600;
+}
+
 /* Botones ------------------------------------------------------------------- */
 .btn {
   display: inline-flex;
@@ -1201,13 +1238,21 @@ kbd {
   }
 }
 
-@media (max-width: 520px) {
-  .header-cta {
+@media (max-width: 620px) {
+  .header-inner {
+    gap: 10px 10px;
+  }
+
+  .lang-switch {
     order: 2;
   }
 
-  .site-nav {
+  .header-cta {
     order: 3;
+  }
+
+  .site-nav {
+    order: 4;
     width: 100%;
     padding-top: 8px;
     border-top: 1px solid var(--line);
