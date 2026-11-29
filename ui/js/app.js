@@ -96,22 +96,6 @@ async function railStatus() {
   el.textContent = `${plural("count.engines", loaded)}${gpu ? ` · GPU ${gpu.split(" ")[0]}` : ""}`;
 }
 
-/** Sin licencia, una línea discreta en la barra lateral (nunca una ventana que interrumpa). Pasadas dos semanas
- *  de uso, además, un aviso al abrir. */
-async function railLicense(status) {
-  const lic = status ?? (await api.license_status());
-  const el = $("#rail-license");
-  el.hidden = lic.valid;
-  if (lic.valid) return;
-  el.textContent = lic.state === "invalid" ? t("license.invalid") : t("license.buyPrompt");
-  if (lic.nag && !status && !sessionStorage.getItem("nv-nag")) {
-    sessionStorage.setItem("nv-nag", "1");
-    toast(t("license.reminder", { days: plural("count.days", lic.days) }), {
-      action: t("license.view"), onAction: () => show("settings"), timeout: 12000,
-    });
-  }
-}
-
 async function boot() {
   initTips(); // antes que nada: ningún «title» llega a enseñar el recuadro de Windows
   hydrateIcons();
@@ -119,8 +103,6 @@ async function boot() {
   api.mark("interfaz");
   const [initial, appInfo] = await Promise.all([api.initial_files(), api.app_info()]);
   state.appInfo = appInfo;
-  $("#rail-license").addEventListener("click", () => show("settings"));
-  on("license", (lic) => railLicense(lic));
   on("update", (info) => toast(t("update.announcement", { version: info.latest.version }), {
     action: t("download"), onAction: () => api.open_url(info.latest.setup || info.latest.url), timeout: 15000,
   }));
@@ -142,7 +124,6 @@ async function boot() {
   if (!current) show(pending ?? afterLanguageChange ?? params.get("view") ?? "convert");
   else if (pending) show(pending);
   railStatus();
-  railLicense().catch(() => {});
   receiveFiles(initial.paths);
 
   // Servidor de desarrollo: ?demo=convert|pdf carga archivos de muestra para revisar la interfaz

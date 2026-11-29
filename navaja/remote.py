@@ -802,11 +802,9 @@ def _handler(remote: Remote):
             if not did:
                 return self.json({"error": _("Sin sesión")}, 401)
             if path == "/api/info":
-                lic = getattr(remote.host, "license_status", None)
-                licensed = bool(lic().get("valid")) if lic else True
                 return self.json({"name": brand.NAME, "version": brand.VERSION, "pc": socket.gethostname(),
                                   "device": {"id": did, "name": remote.devices.get(did, {}).get("name", "")},
-                                  "upload_max": UPLOAD_MAX, "licensed": licensed})
+                                  "upload_max": UPLOAD_MAX})
             if path == "/api/catalog":
                 return self.json(remote.catalog())
             if path == "/api/places":

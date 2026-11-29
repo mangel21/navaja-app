@@ -18,16 +18,11 @@ PUBLISHER = "Navaja"
 SLUG = "NavajaApp"
 APP_ID = "Navaja.App"  # AppUserModelID (barra de tareas)
 
-# Enlaces públicos. Se rellenan al publicar (ver docs/LANZAMIENTO.md).
-WEBSITE = os.environ.get("NAVAJA_WEBSITE", "https://navajaapp.com")
-STORE_URL = os.environ.get("NAVAJA_STORE_URL", "https://navajaapp.com/#comprar")
+# Enlaces públicos.
+WEBSITE = os.environ.get("NAVAJA_WEBSITE", "https://mangel21.github.io/navaja-app")
 REPO = os.environ.get("NAVAJA_REPO", "mangel21/navaja-app")  # GitHub: código y versiones publicadas
-SUPPORT_EMAIL = os.environ.get("NAVAJA_SUPPORT", "")
-# Tienda y licencias: Polar (navaja/license.py). El número de organización no es secreto: va dentro de la app.
-# Vacío = esta copia no está conectada a ninguna tienda (la app funciona igual, sin poder activar claves).
-POLAR_ORG_ID = os.environ.get("NAVAJA_POLAR_ORG", "")
-POLAR_BENEFIT_ID = os.environ.get("NAVAJA_POLAR_BENEFIT", "")  # si se fija, solo valen las claves de ese beneficio
-POLAR_API = os.environ.get("NAVAJA_POLAR_API", "https://api.polar.sh")  # pruebas: https://sandbox-api.polar.sh
+SOURCE_URL = f"https://github.com/{REPO}"
+ISSUES_URL = f"{SOURCE_URL}/issues"
 
 FROZEN = bool(getattr(sys, "frozen", False))  # empaquetada con PyInstaller
 
@@ -45,7 +40,7 @@ def _packaged() -> bool:
         return False
 
 
-# Edición de la Microsoft Store: la compra, las actualizaciones y la firma las lleva Microsoft (docs/STORE.md).
+# Edición de la Microsoft Store: Microsoft gestiona las actualizaciones y la firma (docs/STORE.md).
 IS_STORE = _packaged()
 # Donde están ui/, el icono y demás recursos. Empaquetada, PyInstaller los deja en sys._MEIPASS.
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))

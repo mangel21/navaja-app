@@ -1191,7 +1191,7 @@ function openMenu() {
   if ($('.menu')) return closeMenu();
   const dev = S.info && S.info.device;
   const menu = h('div', { class: 'menu', role: 'menu' },
-    h('div', { class: 'who' }, h('b', {}, dev ? dev.name : t("phone.thisPhone")), h('span', {}, [S.info && S.info.pc, S.info && S.info.version && 'Navaja ' + S.info.version, S.info && S.info.licensed === false && t("license.unlicensed")].filter(Boolean).join(' · '))),
+    h('div', { class: 'who' }, h('b', {}, dev ? dev.name : t("phone.thisPhone")), h('span', {}, [S.info && S.info.pc, S.info && S.info.version && 'Navaja ' + S.info.version].filter(Boolean).join(' · '))),
     !standalone() ? h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); installHelp(); } }, ico('plus'), t("phone.install")) : null,
     h('button', { type: 'button', role: 'menuitem', class: 'danger', onclick: () => { closeMenu(); unlink(); } }, ico('logout'), t("phone.unpair")));
   const scrim = h('div', { class: 'menu-scrim', onclick: closeMenu });

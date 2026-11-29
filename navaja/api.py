@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 from . import brand, remote, tools, updates, winshell
-from . import license as licensing
 from .engines import FAILED, load_all
 from .i18n import _, desktop_language, in_language, language
 from .jobs import JobError, JobManager
@@ -63,9 +62,8 @@ class Api:
         threading.Thread(target=self._load_engines, name="navaja-engines", daemon=True).start()
         self._jobs = JobManager(self.emit, event_language=self._desktop_language)
         self._closing = False
-        # Móvil, licencia y actualizaciones: nada de red ni de servidores hasta que la ventana ya está abierta.
+        # Móvil y actualizaciones: nada de red ni de servidores hasta que la ventana ya está abierta.
         self._remote = remote.Remote(self, APP_DIR)
-        self._license = licensing.License(APP_DIR)
         self._updates = updates.Updates(APP_DIR)
         threading.Thread(target=self._background_start, name="navaja-background", daemon=True).start()
 
@@ -75,7 +73,6 @@ class Api:
             return
         if self._remote.enabled:
             self._remote.start()
-        self._license.recheck()
         if self._settings.get("check_updates", True) and not brand.IS_STORE:  # en la Store actualiza Microsoft
             try:
                 info = self._updates.check()
@@ -199,31 +196,18 @@ class Api:
         res = remote.tailscale_serve(self._remote.port, bool(on))
         return {**res, "status": self._remote.status()}
 
-    # Licencia y actualizaciones ------------------------------------------------------
-    @in_language(_request_language)
-    def license_status(self) -> dict[str, Any]:
-        return self._license.status()
-
-    @in_language(_request_language)
-    def license_activate(self, key: str) -> dict[str, Any]:
-        return self._license.activate(key)
-
-    @in_language(_request_language)
-    def license_deactivate(self) -> dict[str, Any]:
-        return self._license.deactivate()
-
+    # Versión y enlaces ------------------------------------------------------------
     def update_check(self, force: bool = False) -> dict[str, Any]:
         if brand.IS_STORE:
             return {"current": brand.VERSION, "available": False, "reachable": False, "store_edition": True}
         return self._updates.check(force=bool(force))
 
     def app_info(self) -> dict[str, Any]:
-        return {"name": brand.NAME, "version": brand.VERSION, "website": brand.WEBSITE, "store": brand.STORE_URL,
-                "repo": f"https://github.com/{brand.REPO}", "support": brand.SUPPORT_EMAIL,
-                "store_edition": brand.IS_STORE}
+        return {"name": brand.NAME, "version": brand.VERSION, "website": brand.WEBSITE,
+                "source_url": brand.SOURCE_URL, "issues_url": brand.ISSUES_URL, "store_edition": brand.IS_STORE}
 
     def open_url(self, url: str) -> bool:
-        """Solo enlaces web (tienda, versiones, guía): nunca rutas ni otros protocolos."""
+        """Solo enlaces web (versiones, código fuente, incidencias, guía): nunca rutas ni otros protocolos."""
         if not str(url).startswith("https://"):
             return False
         import webbrowser

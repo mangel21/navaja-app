@@ -1,6 +1,6 @@
-import { plural, t } from "../i18n.js";
+import { locale, plural, t } from "../i18n.js";
 // Vista Ajustes: apariencia, destino, integración con Windows y estado de los motores.
-import { api, emit, on } from "../api.js";
+import { api, on } from "../api.js";
 import { segmentedHTML } from "../controls.js";
 import { saveSettings, state } from "../state.js";
 import { THEMES, applyTheme } from "../theme.js";
@@ -10,13 +10,11 @@ import { html, raw, toast } from "../util.js";
 const DEST = [["ask", t("destination.ask")], ["same", t("destination.original")], ["folder", t("destination.fixed")]];
 
 const SCOPES = [["user", t("remote.myFolders")], ["all", t("remote.allPc")]];
-const GUIDE_URL = "https://navajaapp.com/movil.html";
 
 let root;
 let engines = null;
 let shell = null;
 let remote = null; // navaja/remote.py: estado del acceso desde el móvil
-let lic = null; // licencia
 let upd = null; // última versión publicada
 let busy = ""; // botón que espera respuesta (no se puede pulsar dos veces)
 let pairTimer = 0;
@@ -26,9 +24,6 @@ export function mount(el) {
   root = el;
   root.addEventListener("click", onClick);
   root.addEventListener("change", onChange);
-  root.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.matches("[data-license-key]")) activateLicense();
-  });
   on("remote", async (msg) => {
     if (msg?.paired) toast(t("remote.pairedNotice", { device: msg.paired }));
     if (visible) { remote = await api.remote_status(); render(); }
@@ -42,7 +37,6 @@ export async function onShow() {
   const load = (call, set) => call.then((v) => { set(v); render(); }, (e) => console.warn(e));
   await Promise.all([
     load(api.remote_status(), (v) => { remote = v; }),
-    load(api.license_status(), (v) => { lic = v; }),
     load(api.windows_integration("status"), (v) => { shell = v; }),
     load(api.tools_status(), (v) => { engines = v; }),
     load(api.update_check(false), (v) => { upd = v; }),
@@ -57,7 +51,7 @@ export function onHide() {
 
 function render() {
   const s = state.settings;
-  const store = Boolean(state.appInfo?.store_edition); // Microsoft Store: compra y actualizaciones las lleva Microsoft
+  const store = Boolean(state.appInfo?.store_edition);
   root.innerHTML = html`
     <header class="view-head"><h1>${t("settings")}</h1></header>
     <div class="settings">
@@ -98,10 +92,6 @@ function render() {
         <div><h2>${t("settings.contextMenu")}</h2><p>${t("settings.contextMenuHelp")}</p></div>
         <div class="stack">${raw(shellHTML())}</div>
       </section>`)}
-      ${store ? "" : raw(html`      <section class="settings-section" id="licencia">
-        <div><h2>${t("license")}</h2><p>${t("license.help")}</p></div>
-        <div class="stack">${raw(licenseHTML())}</div>
-      </section>`)}
       <section class="settings-section">
         <div><h2>${t("version")}</h2><p>${store ? t("update.storeHelp") : t("update.help")}</p></div>
         <div class="stack">${raw(updatesHTML())}</div>
@@ -137,7 +127,7 @@ function remoteHTML() {
   if (!ts.installed) {
     rows.push(line(false, t("remote.tailscaleMissing")));
     tsBlock = html`<p class="field-help">${t("remote.tailscaleInstallHelp")}</p>
-      <div class="rm-row"><button class="btn" data-url="https://tailscale.com/download">${t("remote.tailscaleDownload")}</button><button class="btn ghost" data-url="${GUIDE_URL}">${t("viewGuide")}</button></div>`;
+      <div class="rm-row"><button class="btn" data-url="https://tailscale.com/download">${t("remote.tailscaleDownload")}</button><button class="btn ghost" data-url="${state.appInfo.website.replace(/\/+$/, "")}/${locale.startsWith("es") ? "movil.html" : "en/mobile.html"}">${t("viewGuide")}</button></div>`;
   } else if (!ts.running) {
     rows.push(line(false, t("remote.tailscaleDisconnected")));
     tsBlock = html`<p class="field-help">${t("remote.tailscaleConnectHelp")}</p>`;
@@ -181,27 +171,12 @@ function devicesHTML(r) {
   return html`<div class="rm-sub"><div class="field-label">${t("remote.devices")}</div><div class="rm-devices">${raw(rows.join(""))}</div></div>`;
 }
 
-function licenseHTML() {
-  if (!lic) return html`<p class="field-help">${t("checking")}</p>`;
-  if (lic.valid) {
-    const seats = lic.limit ? ` · ${t("license.seats", { used: lic.activations ?? 1, limit: lic.limit })}` : "";
-    return html`<div>${raw(line(true, lic.name ? t("license.activeFor", { name: lic.name }) : t("license.active")))}</div>
-      <p class="field-help">${lic.product || "Navaja"} · ${t("license.keyHint", { key: lic.key_hint })}${seats}${lic.email ? ` · ${lic.email}` : ""}</p>
-      <div class="rm-row"><button class="btn sm ghost" data-act="license-off" ${raw(busy ? "disabled" : "")}>${t("license.release")}</button></div>
-      <p class="field-help">${t("license.releaseHelp")}</p>`;
-  }
-  const status = lic.state === "invalid" ? line(false, lic.error || t("license.inactive")) : line(null, t("license.trial", { days: plural("count.days", lic.days) }));
-  return html`<div>${raw(status)}</div>
-    <div class="rm-row"><input class="input mono rm-key" data-license-key aria-label="${t("license.key")}" placeholder="${t("license.key")}" spellcheck="false" autocomplete="off">
-      <button class="btn" data-act="license-on" ${raw(busy ? "disabled" : "")}>${busy === "license-on" ? t("license.activating") : t("license.activate")}</button></div>
-    <div class="rm-row"><button class="btn primary" data-url="${lic.store}">${t("license.purchase")}</button></div>`;
-}
-
 function updatesHTML() {
   const info = state.appInfo || {};
+  const links = html`<a href="#" data-url="${info.source_url}">${t("source.view")}</a> · <a href="#" data-url="${info.issues_url}">${t("source.reportBug")}</a>`;
   if (info.store_edition) {
     return html`<div>${raw(line(true, `${info.name || "Navaja"} ${info.version || ""} · Microsoft Store`))}</div>
-      <p class="field-help">${t("source.license")} <a href="#" data-url="${info.repo || ""}">${t("source.view")}</a></p>`;
+      <p class="field-help">${t("source.license")} ${raw(links)}</p>`;
   }
   const s = state.settings;
   let status = line(null, t("checking"));
@@ -214,7 +189,7 @@ function updatesHTML() {
   return html`<label class="switch"><span>${t("update.check")}</span><input type="checkbox" data-setting="check_updates" ${raw(s.check_updates !== false ? "checked" : "")}></label>
     <div>${raw(status)}</div>
     <div class="rm-row">${raw(dl)}<button class="btn sm ghost" data-act="update-now" ${raw(busy ? "disabled" : "")}>${t("update.checkNow")}</button></div>
-    <p class="field-help">${info.name || "Navaja"} ${info.version || ""} ${t("source.note")} <a href="#" data-url="${info.repo || ""}">${t("source.view")}</a></p>`;
+    <p class="field-help">${info.name || "Navaja"} ${info.version || ""} ${t("source.note")} ${raw(links)}</p>`;
 }
 
 function schedulePairRefresh() {
@@ -228,28 +203,6 @@ function schedulePairRefresh() {
   } else if (!pairing && pairTimer) {
     clearInterval(pairTimer);
     pairTimer = 0;
-  }
-}
-
-async function activateLicense() {
-  const input = root.querySelector("[data-license-key]");
-  const key = input?.value.trim();
-  if (!key) return input?.focus();
-  busy = "license-on";
-  render();
-  const res = await api.license_activate(key);
-  busy = "";
-  if (res.ok) {
-    lic = res.status;
-    toast(t("license.activated"));
-    emit("license", lic);
-  } else {
-    toast(res.error, { error: true, timeout: 9000 });
-  }
-  render();
-  if (!res.ok) {
-    const again = root.querySelector("[data-license-key]");
-    if (again) { again.value = key; again.focus(); }
   }
 }
 
@@ -323,15 +276,6 @@ async function onClick(e) {
     case "pair-cancel":
       remote = await api.remote_pair_cancel();
       return render();
-    case "license-on":
-      return activateLicense();
-    case "license-off":
-      return runBusy("license-off", async () => {
-        const res = await api.license_deactivate();
-        lic = res.status;
-        emit("license", lic);
-        toast(res.warning || t("license.released"), { error: Boolean(res.warning), timeout: 9000 });
-      });
     case "update-now":
       return runBusy("update-now", async () => {
         upd = await api.update_check(true);

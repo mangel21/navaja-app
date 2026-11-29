@@ -621,7 +621,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_get(self, path, q, s):
         if path == "/api/info":
             return self.send_json(200, {"name": "Navaja", "version": "1.0.0", "pc": "ORDENADOR-DE-ANA", "device": s["device"],
-                                        "upload_max": UPLOAD_MAX, "licensed": True})
+                                        "upload_max": UPLOAD_MAX})
         if path == "/api/catalog":
             return self.send_json(200, {
                 "kinds": {k: {**v, "label": _(v["label"])} for k, v in KINDS.items()},
