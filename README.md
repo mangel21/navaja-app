@@ -40,7 +40,7 @@ lo que haya allí y bajarte el resultado. Detalles técnicos: [docs/REMOTE_API.m
 
 Navaja no envía telemetría. Solo se conecta a internet para activar o comprobar la licencia (Polar), para
 mirar si hay una versión nueva en GitHub (desactivable en Ajustes) y para el acceso desde el móvil, que va entre tus
-dispositivos por Tailscale.
+dispositivos por Tailscale. La edición de la Microsoft Store no consulta ni Polar ni GitHub: la compra y las actualizaciones las gestiona Microsoft (`docs/STORE.md`).
 
 ## Licencia y precio
 
