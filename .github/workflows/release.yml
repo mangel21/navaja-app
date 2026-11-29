@@ -37,6 +37,8 @@ jobs:
           }
 
       - name: Compilar instalador y portátil
+        env:
+          NAVAJA_FFMPEG_BINARY_MIRROR: ${{ vars.NAVAJA_FFMPEG_BINARY_MIRROR }}
         shell: pwsh
         run: ./packaging/build.ps1 -RequireInstaller -PythonExe (Get-Command python.exe).Source
 
@@ -56,6 +58,16 @@ jobs:
       # Si también se firman los binarios portátiles, firmarlos en build.ps1
       # justo después de PyInstaller, antes de crear el ZIP y el instalador.
 
+      - name: Preparar las fuentes correspondientes de FFmpeg
+        shell: pwsh
+        env:
+          NAVAJA_FFMPEG_CACHE_MIRROR: ${{ vars.NAVAJA_FFMPEG_CACHE_MIRROR }}
+        run: |
+          $version = python -c 'from navaja.brand import VERSION; print(VERSION)'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild'
+          python packaging/ffmpeg_sources.py --version $version --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
+
       - name: Adjuntar archivos a un borrador
         shell: pwsh
         env:
@@ -65,5 +77,7 @@ jobs:
           $dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild/artifacts'
           $setup = Join-Path $dir "Navaja-$version-setup.exe"
           $portable = Join-Path $dir "Navaja-$version-portable.zip"
-          gh release create $env:GITHUB_REF_NAME $setup "$setup.sha256" $portable "$portable.sha256" --verify-tag --draft --generate-notes --title "Navaja $version"
+          $sources = Join-Path $dir "Navaja-$version-ffmpeg-sources.zip"
+          $deps = Join-Path $dir "Navaja-$version-ffmpeg-sources-dependencies.zip"
+          gh release create $env:GITHUB_REF_NAME $setup "$setup.sha256" $portable "$portable.sha256" $sources "$sources.sha256" $deps "$deps.sha256" --verify-tag --draft --generate-notes --title "Navaja $version"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

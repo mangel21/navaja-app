@@ -33,14 +33,19 @@ puede abrir Miguel Ángel. Orden recomendado: de arriba abajo.
 
 ## 2 bis. FFmpeg y la GPL
 
-El instalador lleva FFmpeg 8.0.1 «Essentials» de Gyan, que es GPL. Al distribuirlo hay que ofrecer su código fuente
-**exacto**: el de FFmpeg y el de las bibliotecas que lleva dentro (x264, x265…), con sus opciones de compilación. El
-enlace al código de FFmpeg solo no basta.
-- **Recomendado (Codex):** seguir con la compilación GPL y publicar junto a cada versión un archivo con esas fuentes
-  exactas, sin coste. Si no se consiguen las de Gyan, hacer una compilación propia reproducible. Así se conserva la
-  codificación H.264 por CPU (`libx264`) para quien no tenga GPU.
-- **Alternativa:** una compilación LGPL con OpenH264. Se pierde `libx264` (peor calidad por CPU) y `libx265`; la LGPL
-  también exige publicar fuentes y avisos.
+Navaja usa FFmpeg de BtbN para Windows x64, variante estática `win64-gpl-8.1`. Conserva H.264 por CPU con `libx264`, MP3, AAC, VP9, Opus y la decodificación HEVC.
+
+El borrador de cada versión incluye el instalador, el portátil y los ZIP `Navaja-<versión>-ffmpeg-sources.zip` y `Navaja-<versión>-ffmpeg-sources-dependencies.zip`. Mantén ambos ZIP accesibles gratuitamente en la misma página desde la que ofreces ambos binarios, también si el enlace de descarga se entrega tras el pago. Los dos ZIP incluyen las fuentes fijadas de FFmpeg y sus dependencias, la receta y los parches de BtbN, las opciones de compilación y el manifiesto SHA-256. [GPLv3, apartado 6(d)](https://www.gnu.org/licenses/gpl-3.0.html#section6)
+
+Para generar los ZIP en local, después de `packaging/build.ps1`, ejecuta desde la raíz del repositorio:
+
+```powershell
+$dir = Join-Path $env:LOCALAPPDATA 'NavajaBuild'
+$version = python -c 'from navaja.brand import VERSION; print(VERSION)'
+python packaging/ffmpeg_sources.py --version $version --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
+```
+
+Conserva los archivos verificados de `ffmpeg-lock.json` en la caché local. El artefacto de dependencias del proveedor caduca el 12 de diciembre de 2026 y la release diaria del binario también tiene retención limitada. Para seguir compilando en un runner nuevo, conserva copias de los archivos originales y configura las variables de GitHub Actions `NAVAJA_FFMPEG_BINARY_MIRROR` y `NAVAJA_FFMPEG_CACHE_MIRROR` con URLs que pueda leer el runner. La compilación exige los mismos SHA-256 incluso al usar esas copias.
 
 ## 3. Firma de código
 

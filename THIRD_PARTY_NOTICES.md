@@ -79,9 +79,9 @@ Navaja se distribuye bajo la [GNU AGPL v3](LICENSE). El [repositorio de Navaja](
 
 ## FFmpeg y FFprobe
 
-`tools/ffmpeg.exe` y `tools/ffprobe.exe` proceden del [ZIP x64 Essentials de Gyan Doshi](https://github.com/GyanD/codexffmpeg/releases/tag/8.0.1), versión `8.0.1-essentials_build-www.gyan.dev`, SHA-256 `e2aaeaa0fdbc397d4794828086424d4aaa2102cef1fb6874f6ffd29c0b88b673`. La compilación activa `--enable-gpl --enable-version3 --enable-static` y declara GPL-3.0-or-later. Su licencia está en `tools/LICENSE-FFmpeg.txt`. Se puede consultar la configuración completa con `tools\ffmpeg.exe -buildconf`.
+Navaja incluye `tools/ffmpeg.exe` y `tools/ffprobe.exe` de la [compilación estática GPL de BtbN para Windows x64](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-28-13-45), versión `n8.1.3-1004-g8524289d26-20261128` (variante `win64-gpl-8.1`). SHA-256 del ZIP original: `0e0d8bf362390c7cb997979d8826131abc9b6f98bb7cf4ae579db417fa074139`. La compilación activa `--enable-gpl --enable-version3` y se distribuye bajo GPL-3.0-or-later. El texto de la licencia está en `tools/LICENSE-FFmpeg.txt`.
 
-El [código fuente de FFmpeg 8.0.1](https://ffmpeg.org/releases/ffmpeg-8.0.1.tar.xz) y la [lista de bibliotecas enlazadas por Gyan](https://www.gyan.dev/ffmpeg/builds/#libraries) están publicados por sus respectivos proyectos. Para distribuir los binarios, poner también a disposición de quien los reciba el código fuente correspondiente de esta compilación estática, incluidas sus bibliotecas y scripts de compilación.
+En la misma [página de la versión de Navaja](https://github.com/mangel21/navaja-app/releases) que ofrece el instalador y el portátil, descarga gratis `Navaja-<versión>-ffmpeg-sources.zip` y `Navaja-<versión>-ffmpeg-sources-dependencies.zip`. Juntos contienen el código fuente correspondiente de FFmpeg y de las dependencias de la compilación, sus avisos, la receta de BtbN fijada a su revisión exacta y las opciones que devuelve `tools/ffmpeg.exe -buildconf`.
 
 La DLL de vídeo que forma parte de OpenCV incorpora otra compilación de FFmpeg (libavcodec 63.1.102, libavformat 63.1.102, libavutil 61.1.102 y libswscale 10.1.102). Sus avisos de LGPL-2.1-or-later están en `_internal/cv2/LICENSE-3RD-PARTY.txt`. El proveedor mantiene los [scripts y dependencias de sus ruedas](https://github.com/opencv/opencv-python).
 

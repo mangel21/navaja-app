@@ -6,9 +6,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$archiveName = 'ffmpeg-8.0.1-essentials_build.zip'
-$url = "https://github.com/GyanD/codexffmpeg/releases/download/8.0.1/$archiveName"
-$expectedHash = 'e2aaeaa0fdbc397d4794828086424d4aaa2102cef1fb6874f6ffd29c0b88b673'
+$pin = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ffmpeg-lock.json') -Raw | ConvertFrom-Json).binary
+$archiveName = $pin.name
+$url = if ($env:NAVAJA_FFMPEG_BINARY_MIRROR) { $env:NAVAJA_FFMPEG_BINARY_MIRROR } else { $pin.url }
+$expectedHash = $pin.sha256
 
 $null = New-Item -ItemType Directory -Force -Path $CacheDir
 $archive = Join-Path $CacheDir $archiveName
@@ -30,15 +31,15 @@ $null = New-Item -ItemType Directory -Force -Path $destination
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($archive)
 try {
-    $folder = 'ffmpeg-8.0.1-essentials_build'
-    foreach ($file in @('ffmpeg.exe', 'ffprobe.exe', 'LICENSE')) {
-        $member = if ($file -eq 'LICENSE') { "$folder/$file" } else { "$folder/bin/$file" }
+    $folder = [IO.Path]::GetFileNameWithoutExtension($archiveName)
+    foreach ($file in @('ffmpeg.exe', 'ffprobe.exe', 'LICENSE.txt')) {
+        $member = if ($file -eq 'LICENSE.txt') { "$folder/$file" } else { "$folder/bin/$file" }
         $entry = $zip.GetEntry($member)
         if ($null -eq $entry) { throw "No se encuentra $member en $archiveName." }
-        $target = if ($file -eq 'LICENSE') { 'LICENSE-FFmpeg.txt' } else { $file }
+        $target = if ($file -eq 'LICENSE.txt') { 'LICENSE-FFmpeg.txt' } else { $file }
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $destination $target), $true)
     }
 } finally {
     $zip.Dispose()
 }
-Write-Host "FFmpeg 8.0.1 verificado en $destination"
+Write-Host "FFmpeg $folder verificado en $destination"
