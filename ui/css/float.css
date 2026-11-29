@@ -1,0 +1,134 @@
+/* Ventana aparte (ui/float.html): la barra propia y el mini reproductor de audio. Windows pone el borde, la
+   sombra y las esquinas redondeadas; aquí, una barra fina que aparece al pasar el ratón por encima. */
+body.float { overflow: hidden; }
+.fl { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); animation: fl-in 0.38s var(--ease); }
+@keyframes fl-in { from { opacity: 0; transform: scale(0.94) translateY(8px); } }
+.fl.leaving { animation: fl-out 0.3s cubic-bezier(0.55, 0, 0.75, 0.2) forwards; }
+@keyframes fl-out { to { opacity: 0; transform: scale(0.9) translate(-4%, -4%); } }
+.fl.pulse { animation: fl-pulse 0.5s var(--ease); }
+@keyframes fl-pulse { 40% { transform: scale(1.025); } }
+
+.fl-bar {
+  flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px 0 10px;
+  color: var(--fg-3); user-select: none; cursor: default; z-index: 5;
+}
+.fl-mark { display: grid; color: var(--fg-2); }
+.fl-title { font-size: 12.5px; font-weight: 500; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fl-bar .spacer { flex: 1; }
+.fl-note { font-size: 12px; color: var(--fg-2); white-space: nowrap; opacity: 0; }
+.fl-note.on { animation: fl-note 1.8s ease; }
+@keyframes fl-note { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.fl-btn {
+  position: relative; width: 26px; height: 26px; padding: 0; flex: none; display: grid; place-items: center;
+  background: none; border: 0; border-radius: var(--r-sm); color: var(--fg-3);
+  transition: color 0.15s, background-color 0.15s;
+}
+.fl-btn:hover { color: var(--fg); background: var(--raise-2); }
+.fl-btn.wide { width: auto; display: flex; gap: 6px; padding: 0 9px 0 7px; font-size: 12px; font-weight: 500; }
+.fl-btn.close:hover { color: var(--hi); background: #c42b1c; }
+.fl-btn[aria-pressed="true"] { color: var(--fg); }
+.fl-body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+
+/* Vídeo y fotos: la barra flota encima y se va con el resto de controles. */
+.fl[data-kind="video"] .fl-bar, .fl[data-kind="image"] .fl-bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent);
+  color: rgba(242, 242, 239, 0.6); transition: opacity 0.3s;
+}
+.fl[data-kind="video"] .fl-mark, .fl[data-kind="video"] .fl-title, .fl[data-kind="video"] .fl-note,
+.fl[data-kind="image"] .fl-mark, .fl[data-kind="image"] .fl-title, .fl[data-kind="image"] .fl-note { color: rgba(242, 242, 239, 0.85); }
+.fl[data-kind="video"] .fl-btn, .fl[data-kind="image"] .fl-btn { color: rgba(242, 242, 239, 0.75); }
+.fl[data-kind="video"] .fl-btn:hover, .fl[data-kind="image"] .fl-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.fl[data-kind="video"][data-idle="true"] .fl-bar, .fl[data-kind="image"][data-idle="true"] .fl-bar { opacity: 0; }
+.fl[data-kind="video"] .fl-body { background: #000; }
+.fl[data-kind="video"] .vv { container-type: inline-size; }
+
+/* Fotos: sin la cabecera de la vista; la barra de datos, más baja. */
+.fl[data-kind="image"] .view-head { display: none; }
+.fl[data-kind="image"] .iv-bar { height: 34px; padding: 0 10px; font-size: 12px; }
+.fl[data-kind="image"] .iv-meta, .fl[data-kind="image"] .iv-pixel { display: none; }
+.fl[data-kind="image"] .iv-nav { width: 34px; height: 34px; margin-top: -17px; }
+.fl[data-kind="image"] .iv-nav.prev { left: 8px; }
+.fl[data-kind="image"] .iv-nav.next { right: 8px; }
+
+/* PDF: barra fija encima del lector; sin el botón de ventana aparte (ya lo es). */
+.fl[data-kind="pdf"] .fl-bar { border-bottom: 1px solid var(--line); background: var(--rail); }
+.fl .pv-float { display: none; }
+/* Estrecha, sin barra lateral (no se toca la preferencia de la ventana principal); al ensancharla, vuelve. */
+@media (max-width: 760px) {
+  .fl .pv-side, .fl .pv-bar [data-a="side"] { display: none; }
+}
+
+/* Mini reproductor de audio ------------------------------------------------------------------------------
+   Disco, título y transporte arriba; la cinta (la firma del reproductor) a todo lo ancho debajo. */
+.fl[data-kind="audio"] .fl-bar {
+  position: absolute; top: 4px; right: 4px; left: auto; height: 28px; padding: 0; gap: 2px;
+  background: var(--veil); border-radius: var(--r); opacity: 0; transition: opacity 0.2s;
+}
+.fl[data-kind="audio"]:hover .fl-bar { opacity: 1; }
+.fl[data-kind="audio"] .fl-mark, .fl[data-kind="audio"] .fl-title { display: none; }
+.fl[data-kind="audio"] .fl-note { padding: 0 6px; }
+.fa {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-rows: auto minmax(26px, 1fr) auto; row-gap: 10px;
+  padding: 14px 16px 10px;
+}
+.fa-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding-right: 84px; }
+.fa-plat { --disc-size: 48px; box-shadow: 0 0 0 1px var(--line), 0 10px 24px -12px rgba(0, 0, 0, 0.9); }
+.fa-disc { background: #121214; }
+.fa-disc .disc-label { inset: 30%; padding-top: 0; align-content: center; font-size: 8px; letter-spacing: 0.04em; }
+.fa-disc .disc-label::after { display: none; }
+.fa-text { min-width: 0; display: grid; gap: 3px; }
+.fa-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fa-sub { font-size: 12px; color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.fa-tape { position: relative; min-height: 26px; cursor: grab; touch-action: none; }
+.fa-tape canvas {
+  display: block; width: 100%; height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+.fa-head { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--paper); box-shadow: 0 0 10px rgba(var(--glow), 0.35); pointer-events: none; }
+
+/* Fila de abajo en tres columnas iguales: el transporte queda en el centro exacto de la ventana. */
+.fa-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 8px; }
+.fa-time { justify-self: start; font: 400 12px/1 var(--font-mono); color: var(--fg); white-space: nowrap; }
+.fa-time .t-of, .fa-time .t-total { color: var(--fg-3); }
+.fa-ctl { display: flex; align-items: center; gap: 10px; }
+.fa-side { justify-self: end; display: flex; align-items: center; gap: 4px; }
+.fa-btn {
+  width: 32px; height: 32px; padding: 0; display: grid; place-items: center;
+  background: none; border: 0; border-radius: 50%; color: var(--fg-2); transition: color 0.15s, background-color 0.15s;
+}
+.fa-btn:hover { color: var(--fg); background: var(--raise); }
+.fa-btn.sm { width: 28px; height: 28px; }
+.fa-play {
+  width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--paper); color: var(--ink); transition: background-color 0.15s, transform 0.15s var(--ease);
+}
+.fa-play:hover { background: var(--hi); }
+.fa-play:active { transform: scale(0.95); }
+.fa[data-status="loading"] .fa-play, .fa[data-status="preparing"] .fa-play { animation: breathe 1.2s ease-in-out infinite; }
+.fa-speed {
+  height: 24px; padding: 0 7px; background: none; border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  color: var(--fg-2); font: 400 11.5px/1 var(--font-mono);
+}
+.fa-speed:hover { color: var(--fg); border-color: var(--line-3); }
+.fa-speed[aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+
+/* Más alta: el disco crece. Muy bajita: sin la fila de arriba. Estrecha: sin velocidad. */
+@media (min-height: 240px) {
+  .fa-plat { --disc-size: 72px; }
+  .fa-title { font-size: 17px; }
+}
+@media (max-height: 140px) {
+  .fa-top { display: none; }
+  .fa { grid-template-rows: minmax(24px, 1fr) auto; padding-top: 10px; }
+}
+@media (max-width: 300px) {
+  .fa-speed, .fa-time .t-of, .fa-time .t-total { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl, .fl.leaving, .fl.pulse, .fl-note.on { animation: none !important; }
+}

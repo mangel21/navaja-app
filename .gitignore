@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+tests/fixtures/
+tests/out/
+.impeccable/mocks/
+tests/*.log
+
+vendor/
+build/
+dist/
+.venv/
+*.egg-info/

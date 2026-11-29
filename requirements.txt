@@ -1,0 +1,17 @@
+# Navaja · Python 3.13 en Windows
+pywebview>=6.2        # ventana nativa con WebView2
+pymupdf>=1.26         # PDF
+pdf2docx>=0.5.13      # PDF a Word sin depender de Word
+pillow>=11.3          # imágenes
+pillow-heif>=1.8      # fotos HEIC del iPhone
+trimesh>=5.2          # modelos 3D
+pandas>=2.3           # hojas de cálculo y datos
+openpyxl>=3.1         # xlsx
+markitdown>=0.1.6     # cualquier documento a Markdown
+pywin32>=312          # Word y PowerPoint por COM, accesos directos, portapapeles
+yt-dlp[default,curl-cffi]  # descargas (lo único que usa internet); curl-cffi hace falta para TikTok
+
+# Programas externos (no van por pip):
+#   FFmpeg  -> winget install Gyan.FFmpeg   (o C:\ffmpeg)
+#   Pandoc  -> winget install JohnMacFarlane.Pandoc
+#   Microsoft Word (o LibreOffice) para Word -> PDF
