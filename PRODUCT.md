@@ -42,6 +42,6 @@ network, so files never touch a third-party server. Open source (AGPL-3.0); the 
 
 1. Local first: nothing leaves the computer except toward the user's own phone, license activation and an optional
    update check.
-2. One purpose: every feature must be used by most buyers in their first month and fit in one line of the homepage.
+2. One purpose: every feature must be used by most users in their first month and fit in one line of the homepage.
 3. Preserve source files.
 4. Every operation is defined once and is reachable from the window, the CLI and the phone.

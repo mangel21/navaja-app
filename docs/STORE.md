@@ -1,6 +1,6 @@
 # Navaja en la Microsoft Store (MSIX)
 
-Guía para publicar Navaja en la Microsoft Store como segundo canal de venta, junto a Polar (`docs/PRECIO.md`).
+Guía para publicar Navaja en la Microsoft Store como app gratuita, además de las descargas de GitHub.
 Escrita el **29-11-2026**. Cada dato lleva una marca:
 
 - ✅ **Comprobado** en la documentación de Microsoft (con enlace) o probado en este equipo.
@@ -71,11 +71,7 @@ Cosas a saber:
 - ✅ La directriz 10.8.3 de las [políticas de la Store](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies)
   (v7.20) prohíbe que un producto de cuenta de particular exija datos financieros para su función principal. Navaja no
   los pide.
-- ❓ Para cobrar hace falta el **perfil de pago y el fiscal** (Configuración de la cuenta → Pago y datos fiscales). Las páginas
-  de apertura de cuenta no lo explican; [esta](https://learn.microsoft.com/en-us/partner-center/account-settings/set-up-your-payout-account)
-  habla del programa Marketplace, que es otro. Una Q&A de Microsoft dice que un particular fuera de EE. UU. rellena el
-  formulario **W-8** por internet (respuesta de la comunidad, sin confirmar). Esto enlaza con el alta en Hacienda de
-  `docs/DECISIONES.md` (punto 3): hazlo antes de la primera venta, no antes de enviar el paquete.
+- Como Navaja es gratis, no hace falta el perfil de pago ni el fiscal: solo sirven para cobrar.
 
 ## 3. Reservar el nombre y sacar los datos del manifiesto
 
@@ -123,37 +119,9 @@ Cosas a saber:
 
 ## 5. Precio
 
-**Tope fijado:** 5 € con IVA incluido (`docs/PRECIO.md`); propuesta: 4,99 €.
+**Gratis.** Navaja es gratuita y de código abierto, también en la Store. En Partner Center elige «Free» como precio
+base y no actives compras dentro de la app. Así no hace falta el perfil de pago ni el fiscal.
 
-Lo comprobado ([precio de una app MSIX](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/schedule-pricing-changes)):
-
-- ✅ El precio base es «Free» o un **escalón** de precio. Los escalones empiezan en 0,99 USD (después 1,09 y 1,19 USD, con
-  saltos que crecen) y cada uno tiene su valor en más de 60 monedas.
-- ✅ La lista de equivalencias en euros **no está publicada en la documentación**. Solo se ve en Partner Center, en
-  Pricing and availability → «view conversion table» (con botón para bajarla en CSV).
-- ✅ Se puede cambiar el precio de un mercado concreto con otro escalón o con un **precio libre en su moneda**
-  (dentro de un mínimo y un máximo que la página no da). El precio libre no se ajusta solo si cambia el cambio de
-  divisa, y no se puede usar con grupos de mercados: solo mercado a mercado.
-- ✅ La página avisa de que el escalón elegido «puede incluir» el IVA que paga el cliente. No dice que lo incluya siempre.
-
-**Lo que no he podido comprobar:** qué escalones en euros existen. No puedo decir con certeza si 4,99 € es uno de ellos.
-Cómo decidirlo cuando tengas la cuenta:
-
-1. Elige como base el escalón de **4,99 USD** (❓ el identificador de escalón que aparece en la documentación del CLI es
-   `Tier1052`; no lo he verificado) y mira en la tabla de conversión qué da en EUR.
-2. Si en EUR sale 4,99 € o menos, vale. Si sale más de 5 €, baja un escalón o fija un **precio libre de 4,99 €** en
-   cada mercado de la zona euro, uno a uno.
-3. Comprueba que el precio mostrado al cliente español es el que pagará, con IVA. ❓ En la Store el IVA lo gestiona
-   Microsoft como intermediario, pero no lo he visto escrito: confírmalo en el contrato.
-
-**Comisión.** ❓ `docs/PRECIO.md` usa 15 % (prensa, sin confirmar en el contrato). Un
-[anuncio de 2019](https://blogs.windows.com/windowsdeveloper/2019/03/06/updated-microsoft-store-app-developer-agreement-new-revenue-share/)
-habla de 85/15 y de un 95/5 si la compra viene de un enlace propio; puede estar desfasado. Ninguna de las páginas de
-Learn que he leído da el porcentaje. Si es 15 %: 4,99 € menos 0,87 € de IVA español deja 4,12 €, y la Store se queda
-unos 0,62 €, quedan ≈ 3,50 € (la cifra de `docs/PRECIO.md`).
-
-**Otras reglas.** ✅ La directriz 10.8.1 deja usar la API de compra de la Store o una pasarela de terceros para compras
-dentro de la app; en la versión de la Store la propia compra de la app ya es la licencia (ver §10).
 
 ## 6. Textos de la ficha
 
@@ -202,7 +170,7 @@ promesas que la app no cumpla.
 >
 > Código abierto
 > Navaja es software libre (AGPL-3.0). El código está en https://github.com/mangel21/navaja-app. Incluye FFmpeg, con
-> licencia GPL-3.0; sus fuentes están en la misma página de versiones. Política de privacidad: https://navajaapp.com/privacidad.html
+> licencia GPL; sus fuentes están en la misma página de versiones. Política de privacidad: https://mangel21.github.io/navaja-app/privacidad.html
 >
 > También incluye la línea de órdenes `navaja-cli`, con los mismos motores que la ventana. En la versión de la Store no
 > está el clic derecho «Convertir con Navaja» del instalador.
@@ -259,7 +227,7 @@ promesas que la app no cumpla.
 >
 > Open source
 > Navaja is free software (AGPL-3.0). The code is at https://github.com/mangel21/navaja-app. It bundles FFmpeg, licensed
-> GPL-3.0; its source is on the same releases page. Privacy policy: https://navajaapp.com/privacidad.html
+> GPL; its source is on the same releases page. Privacy policy: https://mangel21.github.io/navaja-app/en/privacy.html
 >
 > It also includes the `navaja-cli` command line, which uses the same engines as the window. The Store version does not
 > have the «Convert with Navaja» right-click entry that the installer adds.
@@ -329,19 +297,20 @@ Resultado esperado: ❓ la clasificación más baja (apta para todos).
 
 ## 9. Privacidad, licencia y software de terceros
 
-**URL de privacidad:** `https://navajaapp.com/privacidad.html`. ✅ La directriz 10.5.1 exige política de privacidad a los
+**URL de privacidad:** `https://mangel21.github.io/navaja-app/privacidad.html`. ✅ La directriz 10.5.1 exige política de privacidad a los
 productos Desktop Bridge y Win32. Comprueba que la página esté publicada antes de enviar. Conviene que diga que en la versión de la Store Navaja
-no consulta Polar ni GitHub (§11) y solo se conecta para el acceso desde el móvil.
+no consulta GitHub (§11) y solo se conecta para el acceso desde el móvil.
 
 **AGPL.** Navaja es AGPL-3.0 y la Store no tiene una política contra el código abierto (✅ no hay ninguna directriz sobre
 GPL en la v7.20 que leí; ❓ el tramo final de las políticas lo leí resumido). El problema posible es otro: ❓ la licencia
 estándar que la Store pone a las apps («Standard Application License Terms») añade restricciones que chocan con la
 AGPL. Salidas, de más a menos sólida:
 
-1. Eres el único titular del copyright del código de Navaja (❓ confírmalo: si hay colaboradores, hace falta su permiso),
-   así que puedes distribuir **tu** código en la Store bajo otras condiciones y mantenerlo AGPL en GitHub.
+1. Mientras seas el único autor del código, puedes distribuirlo en la Store con otras condiciones y mantenerlo AGPL en
+   GitHub. **Ojo:** en cuanto aceptes contribuciones de otras personas, su código solo te llega bajo AGPL y esta salida
+   deja de valer para él. Si la Store te importa, publícala antes de aceptar contribuciones o usa la salida 2.
 2. Rellena **Additional license terms** (✅ campo opcional de Store listings) con: «Navaja es software libre bajo AGPL-3.0.
-   El código fuente está en https://github.com/mangel21/navaja-app. Incluye FFmpeg (GPL-3.0) y otros componentes con sus
+   El código fuente está en https://github.com/mangel21/navaja-app. Incluye FFmpeg (GPL) y otros componentes con sus
    propias licencias: ver THIRD_PARTY_NOTICES.md dentro de la app.»
 3. Consulta con un gestor o abogado si quieres seguridad jurídica; esto no es asesoramiento.
 
@@ -387,52 +356,20 @@ y se dice en la ficha. Mientras tanto, los archivos se arrastran a la ventana.
   ([lo dice la misma guía](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare)). Importa para `main.py`.
 - ❓ Desinstalar la app borra su almacén privado (ajustes y caché).
 
-## 11. Cambios que faltan en la app (los hace el coordinador)
+## 11. La edición de la Store en la app
 
-Con el MSIX, la compra de la Store es la licencia y la Store actualiza la app. Referencias a `main`; los números de línea se
-mueven mientras se traduce la interfaz, así que sigue las funciones.
+Ya está hecho. `brand.IS_STORE` detecta si la app corre empaquetada (`GetCurrentPackageFullName`, o `NAVAJA_STORE=1`
+para probar). En ese modo no hay clic derecho «Convertir con Navaja», no se buscan versiones en GitHub (las
+actualizaciones las da la Store) y Ajustes → Versión lo explica. Como la app es gratis, no hay licencia que comprobar.
 
-1. **Detectar el paquete.** En `navaja/brand.py`, junto a `FROZEN`, añade `IS_STORE`: llamar a
-   `ctypes.windll.kernel32.GetCurrentPackageFullName(byref(n), None)` con `n = c_uint32(0)`; si devuelve `15700`
-   (`APPMODEL_ERROR_NO_PACKAGE`) no hay paquete. ✅ Probado en este equipo: Python normal devuelve 15700. ❓ Con un paquete
-   devuelve 122 (buffer insuficiente), que es lo que hay que dar por «con paquete»; el MSIX probado cargó con identidad.
-2. **Licencia dada por buena.** `navaja/license.py`, `License.status()`: si `brand.IS_STORE`, devolver `valid=True`,
-   `nag=False` y `configured=True` sin tocar el disco. `activate`, `deactivate` y `recheck` no deben llamar a Polar en ese modo.
-   `navaja/api.py`, `Api._background_start` (`self._license.recheck()`).
-3. **Sin buscar actualizaciones en GitHub.** `navaja/api.py`, `Api._background_start` (el bloque `check_updates`) y
-   `Api.update_check`: si `IS_STORE`, no llamar a `updates.check()` y devolver `available=False`. El valor por defecto de
-   `DEFAULT_SETTINGS["check_updates"]` pasa a `False` en ese modo.
-4. **Ocultar el clic derecho.** `navaja/api.py`, `Api.windows_integration`: si `IS_STORE`, devolver `{"menu": False, "unavailable": True}`
-   sin llamar a `winshell`. `ui/js/views/settings.js`, `shellHTML()` y su sección en `render()`: no pintar nada con
-   `unavailable`.
-5. **Ocultar lo que sobra en la interfaz** (`ui/js/views/settings.js`): la sección «Licencia» (`licenseHTML()` y el bloque
-   con `id="licencia"`), y en `updatesHTML()` el interruptor «Buscar actualizaciones», «Buscar ahora» y el botón «Descargar»;
-   en `ui/js/app.js`, `railLicense()` (la línea «Sin licencia · Comprar» de la barra lateral) y el aviso `on("update", …)`.
-   Lo más limpio: `Api.app_info()` devuelve `"store_edition": brand.IS_STORE` y la interfaz decide con eso.
-6. **AppUserModelID.** `main.py`, `main()`: no llamar a `SetCurrentProcessExplicitAppUserModelID(APP_ID)` si `IS_STORE`
-   (✅ una app empaquetada no puede usar un AUMID propio). `navaja/winshell.py`, `configure_taskbar()` y `_set_app_identity()`:
-   no escribir `PKEY_AppUserModel_ID` ni `RelaunchCommand` en modo Store (el icono de la barra de tareas sale del manifiesto).
-7. **Falta de WebView2.** `main.py`: al empezar, si `IS_STORE`, comprobar el runtime (clave `pv` o
-   `GetAvailableCoreWebView2BrowserVersionString`) y, si falta, mostrar un `MessageBox` con el enlace de descarga de Microsoft
-   en vez de dejar que pywebview falle sin explicación. ❓ El enlace de descarga directa no lo he comprobado hoy:
-   `https://developer.microsoft.com/microsoft-edge/webview2/`.
-8. **Enlaces de compra.** `brand.STORE_URL` apunta a Polar (`…/#comprar`) y sale en `app_info()` y en `license.status()`.
-   En modo Store, o se oculta, o apunta a la ficha de la Store (`https://apps.microsoft.com/detail/<productId>`, ❓ el
-   formato del enlace) cuando se conozca.
-9. **Accesos directos y `--integrar`.** `main.py` (`--integrar`/`--desintegrar`) y `winshell.install(shortcuts=True)` no se
-   usan en la Store; el menú Inicio lo pone el manifiesto. Nada que hacer, solo no exponerlos.
-10. **`THIRD_PARTY_NOTICES.md` y README.** Una línea sobre la edición de la Store y el clic derecho. La parte de privacidad
-    del README dice que la app mira GitHub y Polar: en la Store ya no es verdad.
-11. **`packaging/navaja.spec`** (opcional): excluir `docx/templates/default-docx-template` de `collect_data_files("docx")`
-    para que el empaquetado no tenga que saltarse sus archivos.
 
 ## 12. Lo que queda en tus manos
 
-1. Crear la cuenta (§2) y completar el perfil de pago y fiscal.
+1. Crear la cuenta (§2). Es gratis para particulares y no hace falta el perfil de pago.
 2. Reservar el nombre y copiar los tres datos a `packaging/msix/identity.json` (§3).
-3. Esperar a que el coordinador haga los cambios de la app (§11), recompilar con `build.ps1` y `build_msix.ps1`.
+3. Compilar con `build.ps1` y `build_msix.ps1`.
 4. Pasar el Windows App Certification Kit con permisos de administrador (`-Wack`) o fiarte de la certificación de la Store.
 5. Hacer las capturas (§7), rellenar la ficha (§6), el cuestionario de edades (§8) y la justificación de `runFullTrust` (§4).
-6. Decidir el precio en la tabla de conversión (§5) y confirmar la comisión y el IVA en el contrato.
-7. Asegurarte de que `navajaapp.com/privacidad.html` está publicada y de que el código fuente de FFmpeg es accesible (§9).
+6. Marcar el precio como «Free» (§5).
+7. Asegurarte de que la página de privacidad de la web está publicada y de que el código fuente de FFmpeg es accesible (§9).
 8. Una consulta jurídica corta sobre AGPL/GPL y la licencia estándar de la Store (§9).

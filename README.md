@@ -1,119 +1,136 @@
 # Navaja
 
-Convierte, edita y abre tus archivos en Windows sin subirlos a ninguna web.
+Convert, compress and fix files on Windows without uploading them anywhere, and do it from your phone too.
 
-Navaja junta en una sola app lo que normalmente se hace en páginas sueltas como iLovePDF o CloudConvert: cambiar
-de formato y comprimir fotos (también las HEIC del iPhone), vídeo, audio, documentos y hojas de cálculo, y unir,
-ordenar, dividir, girar, comprimir o proteger PDF. Todo se procesa en tu ordenador, sin límites de tamaño. También se
-puede usar desde el móvil, conectándose al PC por Tailscale. Qué entra y qué no, y por qué: [docs/PRODUCTO.md](docs/PRODUCTO.md).
+**[Download](https://github.com/mangel21/navaja-app/releases/latest)** ·
+[Website](https://mangel21.github.io/navaja-app/) ·
+[Phone guide](https://mangel21.github.io/navaja-app/en/mobile.html) ·
+[Leer en español](README.es.md)
 
-*English: Navaja is a local file converter and PDF editor for Windows. Nothing is uploaded: every
-conversion runs on your PC, and you can drive it from your phone over Tailscale. The desktop app follows Windows by
-default and lets you choose Spanish or English in Settings → Appearance. The phone app follows your browser language.*
+![Navaja converting a batch of photos, videos, documents and a PDF](site/assets/shots/en/convert.png)
 
-- Web: https://navajaapp.com · Guía del móvil: https://navajaapp.com/movil.html
-- Descargas: [GitHub Releases](https://github.com/mangel21/navaja-app/releases/latest)
-- Licencia: [AGPL-3.0](LICENSE) · Componentes de terceros: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+Navaja does on your own PC what people usually do on sites like iLovePDF or CloudConvert: turn iPhone photos (HEIC)
+into JPG, shrink a video before sending it, merge a few PDFs, turn a PDF into a Word document. Files never leave your
+computer, there are no size limits, and it is free and open source (AGPL-3.0).
 
-## Qué hace
+## What it does
 
-| Vista | Para qué |
+| View | What for |
 |---|---|
-| Convertir | Arrastra archivos de cualquier tipo y elige qué hacer con cada familia: formato, calidad, recorte, compresión. Cada tanda va a su pestaña con el progreso y el tiempo que queda, y se pueden encolar más. El original no se toca nunca. |
-| PDF | Junta PDF e imágenes, ordena arrastrando, gira, quita páginas, comprime, pon o quita contraseña (AES-256) y guarda en un PDF, en uno por página o en imágenes. |
-| Actividad | Lo hecho en la sesión (también desde el móvil), con acceso a cada resultado. |
-| Ajustes | Apariencia, dónde se guardan los resultados, **acceso desde el móvil**, «Convertir con Navaja» en el clic derecho, licencia y versión. |
+| **Convert** | Drop files of any kind and choose what to do with each family: format, quality, size, trimming, compression. Each batch gets its own tab with progress and time left, and you can queue more. Originals are never touched. |
+| **PDF** | Merge PDFs and images, reorder pages by dragging, rotate, delete, compress, add or remove a password (AES-256), and save as one PDF, one per page or images. |
+| **Activity** | Everything done in this session, including from the phone, with a link to each result. |
+| **Settings** | Appearance and language, where results go, **phone access**, the «Convert with Navaja» right-click entry, and updates. |
 
-Formatos: imagen (JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, PSD…), vídeo (MP4, MOV, MKV, WebM, AVI…), audio (MP3, M4A,
-FLAC, WAV, Opus…), PDF, documentos (DOCX, ODT, RTF, Markdown, HTML, EPUB, PPTX), datos (CSV, XLSX, JSON, XML) y 3D
-(STL, OBJ, PLY, GLB, 3MF). `navaja-cli formatos` da la lista completa con sus opciones.
+Formats: images (JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, PSD…), video (MP4, MOV, MKV, WebM, AVI…), audio (MP3, M4A, FLAC,
+WAV, Opus…), PDF, documents (DOCX, ODT, RTF, Markdown, HTML, EPUB, PPTX), data (CSV, XLSX, JSON, XML) and 3D (STL, OBJ,
+PLY, GLB, 3MF). Video uses the GPU when there is one (NVIDIA, Intel or AMD). `navaja-cli formatos` prints the full list.
 
-## Desde el móvil
+The interface is in English and Spanish. It follows the Windows language by default and can be changed in
+Settings → Appearance.
 
-En Ajustes → «Acceso desde el móvil», Navaja sirve una web instalable para el teléfono. Con
-[Tailscale](https://tailscale.com) en el PC y en el móvil (misma cuenta), «Publicar en Tailscale» la deja disponible
-con HTTPS solo para tus dispositivos, sin abrir puertos. Se vincula cada móvil con un QR o un código de 6 cifras de un
-solo uso. Desde el teléfono puedes subir fotos, vídeos o PDF y convertirlos en el PC, explorar tus carpetas, convertir
-lo que haya allí y bajarte el resultado. Detalles técnicos: [docs/REMOTE_API.md](docs/REMOTE_API.md).
+## From your phone
 
-## Privacidad
+![Navaja's phone app showing running jobs](site/assets/shots/en/mobile.png)
 
-Navaja no envía telemetría. Solo se conecta a internet para activar o comprobar la licencia (Polar), para
-mirar si hay una versión nueva en GitHub (desactivable en Ajustes) y para el acceso desde el móvil, que va entre tus
-dispositivos por Tailscale. La edición de la Microsoft Store no consulta ni Polar ni GitHub: la compra y las actualizaciones las gestiona Microsoft (`docs/STORE.md`).
+In Settings → Phone access, Navaja serves an installable web app for your phone. With
+[Tailscale](https://tailscale.com) on the PC and the phone (same account), «Publish on Tailscale» makes it reachable over
+HTTPS from your own devices only, without opening ports. Each phone is paired once with a QR code or a one-time 6-digit
+code. From the phone you can upload photos, videos or PDFs and convert them on the PC, browse your PC folders, convert
+what is there and download the result.
 
-## Licencia y precio
+## Install
 
-El código es libre (AGPL-3.0): puedes compilarlo y usarlo. El instalador oficial se vende con un pago único de 4,99 € (IVA incluido) e incluye
-las actualizaciones de la versión 1 en hasta tres ordenadores. Sin licencia, la app funciona entera y solo enseña un
-recordatorio discreto. Comprarla paga el desarrollo.
+1. Download `Navaja-<version>-setup.exe` from [Releases](https://github.com/mangel21/navaja-app/releases/latest). It
+   installs for your user only and needs no administrator rights. There is also a portable ZIP.
+2. The installer is not code-signed yet, so Windows SmartScreen may say «Windows protected your PC». Click
+   **More info → Run anyway**. Each release lists the SHA-256 of its files if you want to check them, and the builds
+   come from the public GitHub Actions workflow in this repository.
 
-## Línea de órdenes
+Requires Windows 10 or 11 (64-bit) and Microsoft Edge WebView2, which Windows 11 already has and the installer adds
+when missing.
 
-El instalador trae `navaja-cli.exe`, con los mismos motores que la ventana:
+## Privacy
+
+Navaja sends no telemetry and uploads none of your files. It only goes online to check GitHub for a new version (you
+can turn it off in Settings) and for phone access, which runs between your own devices over Tailscale.
+
+## Command line
+
+The installer includes `navaja-cli.exe`, with the same engines as the window. Command names are in Spanish;
+`--lang en` switches the messages to English.
 
 ```bash
-navaja-cli formatos                              # qué entra y qué sale
-navaja-cli formatos video                        # operaciones de vídeo con sus opciones
-navaja-cli convertir "C:/fotos/*.heic" -a jpg    # junto al original
-navaja-cli convertir clip.mov -a mp4 -o C:/salida --opt height=720
-navaja-cli op pdf.merge a.pdf b.pdf -o C:/salida
-navaja-cli op pdf.compress informe.pdf --opt level=fuerte
-navaja-cli info archivo.pdf
-navaja-cli --lang en formatos image               # catálogo en inglés
+navaja-cli formatos                              # what goes in and what comes out
+navaja-cli formatos video                        # video operations and their options
+navaja-cli convertir "C:/photos/*.heic" -a jpg   # next to the originals
+navaja-cli convertir clip.mov -a mp4 -o C:/out --opt height=720
+navaja-cli op pdf.merge a.pdf b.pdf -o C:/out
+navaja-cli info file.pdf
+navaja-cli --lang en formatos image
 ```
 
-`--json` da una salida legible por otros programas. Código de salida: 0 si todo fue bien, 1 si algún archivo falló
-y 2 si la orden estaba mal escrita. Desde el código fuente: `python cli.py …`.
-La CLI usa español por defecto. `--lang en` o `NAVAJA_LANG=en` cambian el idioma de los mensajes sin renombrar las órdenes.
+`--json` gives machine-readable output. Exit code: 0 if everything worked, 1 if a file failed, 2 for a wrong command.
 
-## Compilar desde el código
+## How it is built
 
-Requisitos: Windows 10/11 de 64 bits, Python 3.13 y FFmpeg en el PATH (o en `vendor/tools/`).
+- **Python 3.13 and [pywebview](https://pywebview.flowrl.com/)** (WebView2). The interface is plain HTML, CSS and
+  JavaScript with no build step.
+- **One catalogue for everything.** Each conversion is a function with an `@operation(...)` decorator that declares
+  its inputs, outputs and options (`navaja/registry.py`). The desktop window, the command line and the phone app are all
+  generated from that catalogue, so a new operation shows up in the three at once.
+- **Engines:** FFmpeg for video and audio, Pillow for images, PyMuPDF for PDF, Pandoc, Word or LibreOffice for documents,
+  pandas for data and trimesh for 3D. A job queue runs them in parallel with progress, time left and cancellation.
+- **Phone access** (`navaja/remote.py`) is a small local HTTP server published with `tailscale serve`. It uses one-time
+  pairing codes, HttpOnly session cookies stored only as hashes, HMAC-signed download links, origin and host checks, a
+  denylist of system and credential folders and sandboxed document conversion. The full contract and threat model
+  are in [docs/REMOTE_API.md](docs/REMOTE_API.md).
+- **Packaging:** PyInstaller, a per-user Inno Setup installer, a portable ZIP and an MSIX package for the Microsoft
+  Store, built by GitHub Actions on every `v*` tag.
+
+## Build from source
+
+You need Windows 10/11 (64-bit) and Python 3.13.
 
 ```powershell
 python -m pip install -r requirements.txt
-python main.py                      # la app
-python cli.py formatos              # la línea de órdenes
-powershell -ExecutionPolicy Bypass -File packaging\build.ps1   # instalador y ZIP portátil
+powershell -ExecutionPolicy Bypass -File packaging\fetch_tools.ps1   # FFmpeg into vendor/tools (checked by SHA-256)
+python main.py                                                       # the app
+python cli.py formatos                                               # the command line
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1         # installer and portable ZIP
 ```
 
-Opcionales: Pandoc (más conversiones de documentos) y Microsoft Word o LibreOffice (Word a PDF con la máxima
-fidelidad).
+Optional: Pandoc (more document conversions) and Microsoft Word or LibreOffice (best Word to PDF fidelity).
 
-## Estructura
+## Project layout
 
 ```
-main.py              ventana, instancia única, arrastrar y soltar
-cli.py               línea de órdenes (navaja/cli.py)
-navaja/brand.py      nombre, versión, carpetas, puertos e identificadores de Windows
-navaja/registry.py   catálogo: cada operación declara entradas, salidas y opciones
-navaja/jobs.py       cola de trabajos en paralelo, progreso, cancelación, nombres de salida
-navaja/engines/      un motor por tipo de archivo
-navaja/api.py        lo que la interfaz puede pedir a Python
-navaja/remote.py     acceso desde el móvil (servidor local, vinculación, enlaces firmados)
-navaja/license.py    licencia (Polar)
-navaja/updates.py    aviso de versiones nuevas (GitHub Releases)
-navaja/files.py      carpetas del PC para el móvil: listados, unidades, Papelera
-ui/                  interfaz de escritorio (HTML, CSS y JS sin compilación)
-ui/remote/           web del móvil (PWA)
-packaging/           PyInstaller, Inno Setup y script de compilación
-site/                web pública y páginas legales
-docs/                plan, lanzamiento y contrato de la web del móvil
-tests/               pruebas unitarias y banco de conversiones
+main.py              window, single instance, drag and drop
+cli.py               command line (navaja/cli.py)
+navaja/brand.py      name, version, folders, ports and Windows identifiers
+navaja/registry.py   catalogue: each operation declares inputs, outputs and options
+navaja/jobs.py       parallel job queue, progress, cancellation, output names
+navaja/engines/      one engine per file family
+navaja/api.py        what the interface can ask Python for
+navaja/remote.py     phone access (local server, pairing, signed links)
+navaja/updates.py    new version notice (GitHub Releases)
+ui/                  desktop interface (HTML, CSS and JS, no build step)
+ui/remote/           phone web app (PWA)
+packaging/           PyInstaller, Inno Setup, MSIX and build scripts
+site/                public website (GitHub Pages)
+docs/                design notes, phone API, publishing guide
+tests/               unit tests and the conversion test bench
 ```
 
-Añadir una conversión nueva es escribir una función con `@operation(...)` en su motor: la ventana, la línea de
-órdenes y la web del móvil la recogen solas.
+Code comments and the documents in `docs/` are mostly in Spanish.
 
-## Desarrollo
+## Contributing
 
-```bash
-python -m unittest discover -s tests -p "test_*.py"   # pruebas unitarias
-python tests/make_fixtures.py && python tests/run_all.py [--only pdf]   # todas las conversiones
-python scripts/servidor_dev.py 8765                    # interfaz en http://127.0.0.1:8765/?dev
-python tests/remote_mock.py 8791                       # web del móvil con datos falsos
-```
+Bug reports, ideas and pull requests are welcome, in English or Spanish. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Please report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-Variables para probar sin tocar una instalación: `NAVAJA_HOME` (ajustes y caché), `NAVAJA_PORT`,
-`NAVAJA_UI_PORT`, `NAVAJA_REMOTE_PORT` (puertos) y `NAVAJA_REMOTE_DIR` (carpeta de lo que va y viene del móvil).
+## License
+
+Navaja is free software under the [GNU AGPL v3](LICENSE). The release builds bundle FFmpeg (GPL) and other components
+with their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Each release also publishes the
+matching FFmpeg source archive.

@@ -1,0 +1,47 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['site/**', 'docs/**', '**.md']
+  pull_request:
+    paths-ignore: ['site/**', 'docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Guardar FFmpeg entre ejecuciones
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\NavajaBuild
+          key: ffmpeg-${{ hashFiles('packaging/ffmpeg-lock.json') }}
+
+      - name: Descargar FFmpeg (comprobado por SHA-256)
+        shell: pwsh
+        run: ./packaging/fetch_tools.ps1
+
+      - name: Pruebas unitarias
+        env:
+          PYTHONUTF8: '1'
+        run: python -m unittest discover -s tests -p "test_*.py" -v

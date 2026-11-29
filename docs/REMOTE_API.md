@@ -35,7 +35,7 @@ Olvida este dispositivo. `200 {"ok": true}` y borra la cookie.
 ### `GET /api/info`
 ```json
 {"name": "Navaja", "version": "1.0.0", "pc": "ORDENADOR", "device": {"id": "d_ab12", "name": "iPhone"},
- "upload_max": 4294967296, "licensed": true}
+ "upload_max": 4294967296}
 ```
 
 ### `GET /api/catalog`

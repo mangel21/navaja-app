@@ -1,0 +1,63 @@
+name: Bug report
+description: Something doesn't work as it should. You can write in English or Spanish.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect and what happened instead? Include the error message if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Drop a .heic photo into Convert
+        2. Choose JPG
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: Type of file
+      description: Format, rough size and where it came from (for example, "MOV from an iPhone 15, 2 GB"). Only attach a file if it has nothing private in it.
+  - type: input
+    id: version
+    attributes:
+      label: Navaja version
+      description: Settings → Version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: How you installed it
+      options:
+        - Installer (setup.exe)
+        - Portable ZIP
+        - Microsoft Store
+        - From source
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Does it happen from the phone?
+      options:
+        - "No, on the PC"
+        - "Yes, only from the phone"
+        - "Both"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, GPU model for video problems, phone and browser for phone problems.
