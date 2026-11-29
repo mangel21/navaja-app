@@ -10,7 +10,8 @@ Todo es del mismo origen. JSON en UTF-8. Los errores devuelven `{"error": "texto
 
 ## Sesión
 
-- Cookie `nv_s` (HttpOnly, SameSite=Lax, Secure si la petición llega por HTTPS), un año. Sin cookie válida,
+- Cookie `nv_s` (HttpOnly, SameSite=Lax, Secure con un nombre `*.ts.net`), un año; un móvil que no entra en 90 días
+  se olvida solo. Sin cookie válida,
   `/` sirve `pair.html` y `/api/*` responde `401 {"error": "Sin sesión"}`.
 - Las peticiones que cambian algo (POST) deben llevar la cabecera `X-Navaja: 1`. El servidor rechaza un POST sin
   ella, o con un `Origin` de otro sitio, con `403`.
@@ -65,7 +66,8 @@ Las carpetas habituales del usuario y las unidades. Solo se puede navegar dentro
 {"path": "C:\\Users\\ana\\Pictures", "name": "Imágenes", "parent": "C:\\Users\\ana" ,
  "entries": [{"name": "IMG_0001.HEIC", "path": "C:\\…\\IMG_0001.HEIC", "dir": false, "size": 2345678,
               "mtime": 1764412345.2, "ext": "heic", "kind": "image", "cloud": false,
-              "url": "/f?p=…&k=…", "dl": "/f?p=…&k=…&dl=1", "thumb": "/thumb?p=…&k=…"}]}
+              "url": "/f?p=…&e=…&k=…", "dl": "/f?p=…&e=…&k=…&dl=1", "thumb": "/thumb?p=…&e=…&k=…",
+              "trashable": false}]}
 ```
 Carpetas primero y luego por nombre; sin ocultos; como mucho 3000 entradas (`"truncated": true` si hay más).
 `parent` es null en la raíz de un lugar. `thumb` solo para imágenes, vídeos y PDF. `cloud`: está solo en OneDrive
@@ -74,10 +76,11 @@ Carpetas primero y luego por nombre; sin ocultos; como mucho 3000 entradas (`"tr
 ### `POST /api/upload?name=<nombre del archivo>`
 El cuerpo es el archivo tal cual (`Content-Type: application/octet-stream`, `Content-Length` obligatorio).
 Se guarda en la bandeja de entrada (`inbox`, dentro de Descargas); si el nombre existe, se numera.
-`200 {"file": {entrada como en /api/list}}` · `413` si pasa de `upload_max`.
+`200 {"file": {entrada como en /api/list}}` · `413` si pasa de `upload_max` · `415` con programas y accesos
+directos (`.exe`, `.bat`, `.lnk`, `.ps1`…) · `507` si el disco del PC se quedaría con menos de 2 GB libres.
 La página usa `XMLHttpRequest` para enseñar el progreso de subida.
 
-### `GET /f?p=<ruta>&k=<firma>[&dl=1]`
+### `GET /f?p=<ruta>&e=<caducidad>&k=<firma>[&dl=1]`
 El archivo, con `Range` (el reproductor del iPhone lo necesita) y el tipo MIME correcto. Con `dl=1`, como descarga
 (`Content-Disposition: attachment`). La firma sirve sin cookie: el visor de iOS pide los archivos sin ella.
 `403` si la firma no vale.
@@ -94,6 +97,10 @@ Miniatura JPEG o PNG. `404` si no hay.
 ```
 `dest`: `"inbox"` (carpeta «Para el móvil», junto a la bandeja de entrada; lo normal con lo que se ha subido) o
 `"same"` (junto al original en el PC). Las opciones que falten toman su valor por defecto.
+El servidor lo comprueba todo contra el catálogo: `target` tiene que estar en `targets` (y en `target_accepts` para
+esas entradas; sin `targets` se ignora), cada archivo tiene que ser del tipo que admite la operación y cada opción
+de su tipo (`choice` dentro de `choices`, números dentro de `min`/`max`, texto de 200 caracteres como mucho). Si no,
+`400` con el motivo. Desde el móvil nunca se reemplaza un archivo que ya exista.
 `200 {"jobs": [trabajo, …]}` · `400 {"error": "…"}` si la operación no admite esos archivos.
 
 ### `GET /api/jobs`
@@ -120,3 +127,16 @@ Trabajo:
 `/manifest.webmanifest`, `/sw.js` (solo guarda en caché la interfaz, nunca `/api`, `/f` ni `/thumb`),
 `/icon-192.png`, `/icon-512.png`, `/fonts/*.woff2` (las de `ui/fonts`). Archivos de la interfaz en `ui/remote/`:
 `index.html`, `pair.html`, `app.js`, `app.css`, `sw.js`, `manifest.webmanifest`.
+
+## Defensas (resumen)
+
+- Enlaces firmados que caducan a las 12 h; quitar un móvil cambia la clave y cancela sus trabajos en marcha.
+- Nunca se ven `AppData`, `.ssh`, `.aws`, `.config`, la carpeta de datos de Navaja, `Program Files`, `ProgramData` ni
+  `Windows`, ni la carpeta personal entera (solo Escritorio, Descargas, Documentos, Imágenes, Música, Vídeos y OneDrive;
+  con «Todo el PC», también las unidades).
+- `/f` solo abre en el navegador imágenes, vídeo, audio, PDF y texto; todo lo demás va como descarga, con
+  `Content-Security-Policy: sandbox` (salvo el PDF).
+- Los trabajos que vienen del móvil llevan `_remote`: Pandoc va con `--sandbox` y sin incrustar ni extraer recursos.
+  FFmpeg y FFprobe solo leen por el protocolo `file`. Word y PowerPoint abren sin macros.
+- Peticiones con `Tailscale-Funnel-Request` (la web publicada en internet con Funnel) se rechazan; Ajustes avisa.
+

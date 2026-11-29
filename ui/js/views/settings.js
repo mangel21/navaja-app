@@ -138,6 +138,7 @@ function remoteHTML() {
       <div class="rm-row"><button class="btn primary" data-act="ts-serve" ${raw(busy ? "disabled" : "")}>${busy === "ts-serve" ? "Publicando…" : "Publicar en Tailscale"}</button></div>`;
   } else {
     rows.push(line(true, "Publicada en tu red de Tailscale"));
+    if (r.funnel) rows.push(line(false, "Ojo: Tailscale Funnel la publica también en internet. Navaja rechaza esas visitas, pero desactiva Funnel para este puerto."));
     tsBlock = html`<div class="rm-url"><code>${ts.url}</code></div>
       <div class="rm-row"><button class="btn sm ghost" data-act="ts-unserve" ${raw(busy ? "disabled" : "")}>Dejar de publicar</button></div>`;
   }

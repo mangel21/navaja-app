@@ -16,7 +16,10 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from navaja import remote  # noqa: E402
+from navaja import brand, registry, remote  # noqa: E402
+from navaja.engines import load_all  # noqa: E402
+
+load_all()  # el servidor valida contra el catálogo real de operaciones
 
 
 def free_port() -> int:
@@ -26,19 +29,15 @@ def free_port() -> int:
 
 
 class FakeHost:
+    """Lo que el servidor pide a la Api, sin motores: apunta lo que se lanza."""
+
     def __init__(self) -> None:
         self.submitted: list[tuple] = []
         self.cancelled: list[str] = []
+        self.extra_jobs: list[dict] = []
 
     def catalog(self):
-        return {"kinds": {"image": {"label": "Imagen", "exts": ["png", "jpg"]}},
-                "operations": [
-                    {"id": "image.convert", "kind": "image", "label": "Convertir", "targets": ["jpg"], "batch": "each",
-                     "accepts": None, "target_accepts": {}, "hidden": False, "internet": False,
-                     "options": [{"id": "quality", "type": "int", "default": 80},
-                                 {"id": "out", "type": "folder", "default": ""}]},
-                    {"id": "pdf.secret", "kind": "pdf", "label": "Oculta", "targets": [], "batch": "all",
-                     "accepts": None, "target_accepts": {}, "hidden": True, "internet": False, "options": []}]}
+        return registry.catalog()
 
     def submit(self, op, inputs, target, opts, dest):
         self.submitted.append((op, inputs, target, opts, dest))
@@ -46,7 +45,8 @@ class FakeHost:
                                       "inputs": inputs, "outputs": [], "created": 1.0}]}
 
     def jobs(self):
-        return [{"id": "j1", "op": "image.convert", "status": "done", "inputs": [], "outputs": [], "created": 1.0}]
+        return [{"id": "j1", "op": "image.convert", "status": "done", "inputs": [], "outputs": [], "created": 1.0},
+                *self.extra_jobs]
 
     def cancel(self, job_id):
         self.cancelled.append(job_id)
@@ -187,22 +187,118 @@ class RemoteTest(unittest.TestCase):
         src = self.r.inbox() / "foto.png"
         src.write_bytes(b"x")
         res, data = self.req("GET", "/api/catalog")
-        ops = [o["id"] for o in json.loads(data)["operations"]]
-        self.assertEqual(ops, ["image.convert"])  # sin las ocultas
-        self.assertEqual([o["id"] for o in json.loads(data)["operations"][0]["options"]], ["quality"])
+        ops = json.loads(data)["operations"]
+        self.assertNotIn("pdf.compose", [o["id"] for o in ops])  # sin las ocultas
+        self.assertFalse([o for op in ops for o in op["options"] if o["type"] == "folder"])
         res, data = self.req("POST", "/api/jobs", {"op": "image.convert", "inputs": [str(src)], "target": "jpg",
                                                    "opts": {"quality": 50, "out": "C:\\Windows"}, "dest": "inbox"})
         self.assertEqual(res.status, 200, data)
         op, inputs, target, opts, dest = self.host.submitted[-1]
-        self.assertEqual(opts, {"quality": 50})  # la opción de carpeta no pasa
-        self.assertEqual(dest, {"mode": "folder", "folder": str(self.r.outbox())})
+        self.assertEqual(opts["quality"], 50)
+        self.assertNotIn("out", opts)  # lo que no declara la operación no pasa
+        self.assertTrue(opts["_remote"])
+        self.assertEqual(dest, {"mode": "folder", "folder": str(self.r.outbox()), "overwrite": False})
         self.assertTrue(json.loads(data)["jobs"][0]["remote"])
         res, _ = self.req("POST", "/api/jobs", {"op": "image.convert", "inputs": ["C:\\Windows\\win.ini"]})
         self.assertEqual(res.status, 403)
-        res, _ = self.req("POST", "/api/jobs", {"op": "pdf.secret", "inputs": [str(src)]})
-        self.assertEqual(res.status, 400)
+        res, _ = self.req("POST", "/api/jobs", {"op": "pdf.compose", "inputs": [str(src)]})
+        self.assertEqual(res.status, 400)  # oculta: no se lanza desde el móvil
         res, _ = self.req("POST", "/api/jobs/j1/cancel", {})
         self.assertEqual((res.status, self.host.cancelled), (200, ["j1"]))
+
+    def test_jobs_reject_bad_target_and_options(self) -> None:
+        """A1 de la revisión: un formato de salida con ruta escribía un .bat fuera de la carpeta."""
+        self.pair()
+        src = self.r.inbox() / "apuntes.pdf"
+        src.write_bytes(b"%PDF-1.4")
+        txt = self.r.inbox() / "nota.txt"
+        txt.write_text("hola", encoding="utf-8")
+        cases = [
+            ({"op": "pdf.convert", "inputs": [str(src)], "target": "x\\..\\..\\..\\fuera\\escapado.bat"}, 400),
+            ({"op": "pdf.convert", "inputs": [str(src)], "target": "bat"}, 400),
+            ({"op": "pdf.convert", "inputs": [str(src)], "target": "png", "opts": {"dpi": "99999"}}, 400),
+            ({"op": "image.convert", "inputs": [str(txt)], "target": "jpg"}, 400),  # no es una imagen
+            ({"op": "image.convert", "inputs": [str(src)], "target": "jpg", "opts": {"quality": "abc"}}, 400),
+        ]
+        for body, code in cases:
+            res, data = self.req("POST", "/api/jobs", body)
+            self.assertEqual(res.status, code, (body, data))
+        self.assertEqual(self.host.submitted, [])
+        res, data = self.req("POST", "/api/jobs", {"op": "pdf.merge", "inputs": [str(src)], "target": "exe"})
+        self.assertEqual(res.status, 200, data)
+        self.assertIsNone(self.host.submitted[-1][2])  # sin formatos declarados no se pasa ninguno
+        res, data = self.req("POST", "/api/jobs", {"op": "pdf.convert", "inputs": [str(src)], "target": "png",
+                                                   "opts": {"quality": 9999}})
+        self.assertEqual(self.host.submitted[-1][3]["quality"], 100)  # dentro de sus límites
+
+    def test_jobs_listing_hides_pc_jobs_outside(self) -> None:
+        self.pair()
+        self.host.extra_jobs = [{"id": "j9", "op": "image.convert", "status": "done",
+                                 "inputs": ["C:\\Windows\\secreto.png"], "outputs": [], "created": 2.0}]
+        res, data = self.req("GET", "/api/jobs")
+        self.assertEqual([j["id"] for j in json.loads(data)["jobs"]], ["j1"])
+
+    def test_revoke_cancels_device_jobs(self) -> None:
+        self.pair()
+        src = self.r.inbox() / "foto.png"
+        src.write_bytes(b"x")
+        self.req("POST", "/api/jobs", {"op": "image.convert", "inputs": [str(src)], "target": "jpg"})
+        self.r.revoke(next(iter(self.r.devices)))
+        self.assertIn("j1", self.host.cancelled)
+
+    def test_uploads_blocked_and_names(self) -> None:
+        self.pair()
+        res, _ = self.req("POST", "/api/upload?name=" + quote("factura.exe"), b"MZ", {"Content-Type": "application/octet-stream"})
+        self.assertEqual(res.status, 415)
+        res, data = self.req("POST", "/api/upload?name=" + quote("foto\u202egpj.exe"), b"x",
+                             {"Content-Type": "application/octet-stream"})
+        self.assertEqual(res.status, 415)  # sin el carácter de inversión se ve que es .exe
+        res, data = self.req("POST", "/api/upload?name=" + quote("a%41b.png"), b"x", {"Content-Type": "application/octet-stream"})
+        name = json.loads(data)["file"]["name"]
+        self.assertEqual(name, "a%41b.png")
+        res, _ = self.req("GET", json.loads(data)["file"]["url"])
+        self.assertEqual(res.status, 200)  # un % en el nombre ya no rompe el enlace
+
+    def test_served_types_and_fonts(self) -> None:
+        for name, inline in (("pagina.xht", False), ("datos.rdf", False), ("dibujo.svg", False), ("foto.png", True)):
+            f = self.r.inbox() / name
+            f.write_bytes(b"<x/>")
+            res, _ = self.req("GET", self.r.file_url(str(f)))
+            disposition = res.getheader("Content-Disposition")
+            self.assertEqual(disposition.startswith("inline"), inline, name)
+            if not inline:
+                self.assertEqual(res.getheader("Content-Type"), "application/octet-stream", name)
+            self.assertIn("sandbox", res.getheader("Content-Security-Policy") or "", name)
+        res, _ = self.req("GET", "/fonts/X:enraiz.txt")
+        self.assertEqual(res.status, 404)
+        font = next(brand.ROOT.joinpath("ui", "fonts").glob("*.woff2")).name
+        res, _ = self.req("GET", "/fonts/" + font)
+        self.assertEqual(res.status, 200)
+        self.assertNotIn("Python", res.getheader("Server"))
+
+    def test_denied_folders_and_funnel(self) -> None:
+        self.assertFalse(self.r.allowed(str(Path.home() / "AppData" / "Roaming" / "x.txt")))
+        self.assertFalse(self.r.allowed(str(Path.home() / ".ssh" / "id_ed25519")))
+        self.assertFalse(self.r.allowed(str(brand.DATA_DIR / "remoto.json")))
+        self.assertNotIn("Carpeta personal", [p["name"] for p in self.r.places()])
+        res, _ = self.req("GET", "/api/info", headers={"Tailscale-Funnel-Request": "?1"}, host="pc.tail1234.ts.net")
+        self.assertEqual(res.status, 421)
+
+    def test_session_idle_and_secure_cookie(self) -> None:
+        code = self.r.pair_start()["code"]
+        res, _ = self.req("POST", "/api/pair", {"code": code}, host="pc.tail1234.ts.net",
+                          headers={"Origin": "https://pc.tail1234.ts.net"})
+        cookie = res.getheader("Set-Cookie")
+        self.assertIn("Secure", cookie)
+        self.cookie = cookie.split(";")[0]
+        res, _ = self.req("GET", "/api/info")
+        self.assertEqual(res.status, 200)
+        for d in self.r.devices.values():
+            d["last_seen"] = d["created"] = remote.time.time() - remote.SESSION_IDLE - 10
+        res, _ = self.req("GET", "/api/info")
+        self.assertEqual(res.status, 401)  # 90 días sin entrar: se olvida solo
+        res, _ = self.req("POST", "/api/pair", {"code": "é12345"})
+        self.assertEqual(res.status, 401)  # texto no ASCII: respuesta normal, no conexión cortada
 
     def test_trash_only_ours_and_revoke(self) -> None:
         self.pair()

@@ -23,7 +23,8 @@ BITRATE_CHOICES = [("320", "320 kbps"), ("256", "256 kbps"), ("192", "192 kbps")
 # Información del archivo ---------------------------------------------------------
 @functools.lru_cache(maxsize=256)
 def _probe_cached(path: str, mtime: float) -> dict:
-    cmd = [tools.require("ffprobe"), "-v", "error", "-print_format", "json", "-show_format", "-show_streams", path]
+    cmd = [tools.require("ffprobe"), "-v", "error", "-protocol_whitelist", "file", "-print_format", "json", "-show_format",
+           "-show_streams", path]
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
                              timeout=60)
@@ -143,7 +144,14 @@ def scale_filter(height: int, info: dict) -> list[str]:
 # Ejecución con progreso -----------------------------------------------------------
 def run_ffmpeg(ctx: JobContext, args: list[str], total: float, label: str) -> None:
     """Lanza ffmpeg con -progress y traduce out_time a fracción completada."""
-    cmd = [tools.require("ffmpeg"), "-hide_banner", "-v", "error", "-nostdin", "-y", "-progress", "pipe:1", "-nostats", *args]
+    # Cada entrada solo por el protocolo file: un vídeo que en realidad es una lista de reproducción no puede tirar
+    # de concat:, subfile: ni de la red.
+    safe: list[str] = []
+    for a in args:
+        if a == "-i":
+            safe += ["-protocol_whitelist", "file"]
+        safe.append(a)
+    cmd = [tools.require("ffmpeg"), "-hide_banner", "-v", "error", "-nostdin", "-y", "-progress", "pipe:1", "-nostats", *safe]
     speed = ""
 
     def on_line(line: str) -> None:

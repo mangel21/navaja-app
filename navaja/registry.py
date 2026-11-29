@@ -6,6 +6,7 @@ miniatura de un archivo de su tipo. La interfaz solo conoce este catálogo.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Literal
@@ -91,6 +92,51 @@ class Operation:
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in asdict(self).items() if k != "run"}
         return d
+
+    def check_target(self, target: str | None, inputs: list[str]) -> str | None:
+        """El formato de salida tiene que ser uno de los declarados (y admitido para esas entradas). Sin formatos
+        declarados no se usa ninguno. Si no, ValueError: un «x\\..\\..\\a.bat» acabaría como nombre de archivo."""
+        if not self.targets:
+            return None
+        if target not in self.targets:
+            raise ValueError("Ese formato de salida no existe para esta operación.")
+        only = self.target_accepts.get(target)
+        if only is not None and any(ext_of(p) not in only for p in inputs):
+            raise ValueError(f"No se puede pasar ese tipo de archivo a {target.upper()}.")
+        return target
+
+    def clean_opts(self, sent: dict[str, Any]) -> dict[str, Any]:
+        """Opciones que llegan de fuera (el móvil): solo las declaradas, con su tipo y dentro de sus límites. Las de
+        tipo carpeta nunca (escribirían donde quisieran). ValueError con un texto para el usuario si algo no vale."""
+        out: dict[str, Any] = {}
+        for o in self.options:
+            if o.type == "folder":
+                continue
+            v = sent.get(o.id, o.default)
+            if o.type == "bool":
+                v = v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "on", "si", "sí")
+            elif o.type in ("int", "float"):
+                try:
+                    num = float(v)
+                except (TypeError, ValueError):
+                    raise ValueError(f"«{o.label}» tiene que ser un número.") from None
+                if not math.isfinite(num):
+                    raise ValueError(f"«{o.label}» tiene que ser un número.")
+                lo = o.min if o.min is not None else -1e6
+                hi = o.max if o.max is not None else 1e6
+                num = min(max(num, lo), hi)
+                v = int(round(num)) if o.type == "int" else num
+            elif o.type == "choice":
+                match = next((c[0] for c in o.choices or [] if str(c[0]) == str(v)), None)
+                if match is None:
+                    raise ValueError(f"Ese valor no vale para «{o.label}».")
+                v = match
+            else:  # text, pages
+                v = "" if v is None else str(v)
+                if len(v) > 200 or any(ord(c) < 32 for c in v):
+                    raise ValueError(f"«{o.label}» es demasiado largo o tiene caracteres no válidos.")
+            out[o.id] = v
+        return out
 
     def accepts_path(self, path: str | Path) -> bool:
         ext = ext_of(path)

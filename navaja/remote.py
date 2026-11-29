@@ -30,6 +30,7 @@ import socket
 import subprocess
 import threading
 import time
+import unicodedata
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,7 +38,7 @@ from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import brand, files
-from .registry import KINDS, kind_of
+from .registry import KINDS, REGISTRY, kind_of
 
 UI = brand.ROOT / "ui" / "remote"
 FONTS = brand.ROOT / "ui" / "fonts"
@@ -46,6 +47,15 @@ PAIR_TTL = 600  # s que valen el código y el QR
 LINK_TTL = 12 * 3600  # s que vale un enlace firmado a un archivo (como mínimo)
 MAX_FAILS = 10  # intentos de vincular fallidos en 10 min (en total, no por IP: detrás de Tailscale todos son 127.0.0.1)
 UPLOAD_MAX = 4 << 30
+DISK_RESERVE = 2 << 30  # una subida no puede dejar el disco con menos de esto libre
+SESSION_IDLE = 90 * 86400  # un móvil que no entra en 90 días se olvida solo (por si se perdió y nadie lo quitó)
+# Lo que el móvil no puede subir: ejecutables y accesos que Windows lanzaría con un doble clic.
+BLOCKED_UPLOADS = {"exe", "scr", "bat", "cmd", "com", "pif", "lnk", "ps1", "psm1", "vbs", "vbe", "js", "jse", "wsf",
+                   "wsh", "hta", "msi", "msp", "reg", "url", "jar", "dll", "cpl", "scf", "appref-ms", "application",
+                   "msc", "inf", "sys", "gadget", "settingcontent-ms", "library-ms"}
+# Lo único que el navegador del móvil abre como página o visor; todo lo demás, como descarga.
+SAFE_INLINE = ("image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "image/heic", "image/heif",
+               "application/pdf", "text/plain")
 KEEP_DAYS = 7  # lo que llega del móvil y lo preparado para él va a la Papelera pasado este tiempo
 THUMB_KINDS = {"image", "video", "pdf"}
 HTTPS_PORTS = [443, 8443, 10443, 47443]  # para `tailscale serve`; se usa el primero libre
@@ -67,10 +77,24 @@ def _inside(path: str, root: str) -> bool:
     return p == r or p.startswith(r.rstrip("\\/") + os.sep)
 
 
+def denied() -> list[Path]:
+    """Carpetas que no se ven desde el móvil aunque estén dentro de un lugar permitido (con «Todo el PC», o si el
+    usuario tiene sus carpetas dentro de la personal)."""
+    home = Path.home()
+    out = [brand.DATA_DIR, home / "AppData", home / ".ssh", home / ".aws", home / ".azure", home / ".gnupg",
+           home / ".config", home / ".docker", home / ".kube"]
+    for var in ("SystemRoot", "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "APPDATA", "LOCALAPPDATA"):
+        if os.environ.get(var):
+            out.append(Path(os.environ[var]))
+    return out
+
+
 def safe_name(name: str) -> str:
-    """Nombre de archivo que viene del móvil, sin rutas ni caracteres que Windows no admite."""
+    """Nombre de archivo que viene del móvil, sin rutas, sin caracteres que Windows no admite y sin los de control de
+    dirección del texto (con U+202E, «foto‮gpj.exe» se ve como «fotoexe.jpg»)."""
     name = os.path.basename((name or "").replace("\\", "/")).strip()
-    name = "".join("_" if c in files.INVALID_CHARS or ord(c) < 32 else c for c in name).strip(" .")
+    name = "".join("_" if c in files.INVALID_CHARS or ord(c) < 32 or unicodedata.category(c) in ("Cf", "Zl", "Zp") else c
+                   for c in name).strip(" .")
     stem = name.split(".")[0].upper()
     if not name or stem in files.RESERVED:
         name = f"archivo-{time.strftime('%Y%m%d-%H%M%S')}{os.path.splitext(name)[1]}"
@@ -141,6 +165,8 @@ def tailscale_state(local_port: int) -> dict[str, Any]:
     except ValueError:
         serve = {}
     target = f"127.0.0.1:{local_port}"
+    funnel = serve.get("AllowFunnel") or {}
+    info["funnel"] = False
     for hostport, conf in (serve.get("Web") or {}).items():
         port = int(hostport.rsplit(":", 1)[1]) if ":" in hostport else 443
         info["used_ports"].append(port)
@@ -149,6 +175,7 @@ def tailscale_state(local_port: int) -> dict[str, Any]:
             if target in proxy or f"localhost:{local_port}" in proxy:
                 info["serving"] = True
                 info["https_port"] = port
+                info["funnel"] = info["funnel"] or bool(funnel.get(hostport))
     for port in (serve.get("TCP") or {}):
         try:
             info["used_ports"].append(int(port))
@@ -229,10 +256,6 @@ class _Server(ThreadingHTTPServer):
         super().server_bind()
 
 
-# Tipos que el navegador ejecutaría como página dentro de este origen (con la sesión del móvil): siempre como descarga.
-ACTIVE_TYPES = {".html", ".htm", ".xhtml", ".shtml", ".svg", ".svgz", ".xml", ".xsl", ".js", ".mjs", ".mht", ".mhtml"}
-
-
 class Remote:
     """Estado del acceso remoto. `host` es la Api de la app (catalog, submit, jobs, cancel, thumbnail)."""
 
@@ -244,7 +267,7 @@ class Remote:
         self._httpd: ThreadingHTTPServer | None = None
         self._pair: dict[str, Any] | None = None
         self._fails: list[float] = []
-        self._remote_jobs: set[str] = set()
+        self._remote_jobs: dict[str, str] = {}  # trabajo -> móvil que lo lanzó
         self._icons: dict[int, bytes] = {}
         self._swept = 0.0
         self._places: tuple[float, str, list[dict[str, Any]]] | None = None
@@ -339,8 +362,8 @@ class Remote:
             if len(self._fails) >= MAX_FAILS:
                 return 429, {"error": "Demasiados intentos. Espera unos minutos."}, None
             p = self.pairing()
-            ok = bool(p) and ((code and hmac.compare_digest(str(code).strip(), p["code"]))
-                              or (token and hmac.compare_digest(str(token).strip(), p["token"])))
+            ok = bool(p) and ((code and hmac.compare_digest(str(code).strip().encode(), p["code"].encode()))
+                              or (token and hmac.compare_digest(str(token).strip().encode(), p["token"].encode())))
             if not ok:
                 self._fails.append(now)
                 return 401, {"error": "Código incorrecto o caducado. Pide uno nuevo en el PC."}, None
@@ -363,11 +386,16 @@ class Remote:
         if not session:
             return None
         h = self._hash(session)
+        now = time.time()
         with self._lock:
-            for did, d in self.devices.items():
+            for did, d in list(self.devices.items()):
                 if hmac.compare_digest(d.get("hash", ""), h):
-                    if time.time() - d.get("last_seen", 0) > 60:
-                        d["last_seen"] = time.time()
+                    if now - d.get("last_seen", d.get("created", now)) > SESSION_IDLE:
+                        self.devices.pop(did)
+                        self._save()
+                        return None
+                    if now - d.get("last_seen", 0) > 60:
+                        d["last_seen"] = now
                         self._save()
                     return did
         return None
@@ -378,6 +406,9 @@ class Remote:
             if self.devices.pop(did, None) is not None:
                 self.key = secrets.token_bytes(32)
                 self._save()
+            running = [j for j, owner in self._remote_jobs.items() if owner == did]
+        for job_id in running:
+            self.host.cancel(job_id)  # los que ya terminaron no se enteran: cancelar es inofensivo
 
     # Carpetas
     def places(self) -> list[dict[str, Any]]:
@@ -392,7 +423,8 @@ class Remote:
         return out
 
     def _places_now(self) -> list[dict[str, Any]]:
-        out = [p for p in files.known_folders() if p.get("path")]
+        # La carpeta personal entera no: dentro están AppData (contraseñas del navegador, los ajustes de Navaja), .ssh…
+        out = [p for p in files.known_folders() if p.get("path") and p.get("icon") != "house"]
         out.append({"name": "Desde el móvil", "path": str(self.inbox()), "icon": "smartphone"})
         if self.scope == "all":
             for d in files.drives():
@@ -421,6 +453,10 @@ class Remote:
 
     def allowed(self, path: str) -> bool:
         if not path or not os.path.isabs(path) or path.startswith("\\\\"):
+            return False
+        if self.ours(path):  # la bandeja de entrada y la de salida, estén donde estén
+            return True
+        if any(_inside(path, str(d)) for d in denied()):
             return False
         return any(_inside(path, p["path"]) for p in self.places()) or _inside(path, str(self.outbox()))
 
@@ -527,32 +563,42 @@ class Remote:
         kinds = {k: v for k, v in data["kinds"].items() if k in KINDS}
         return {"kinds": kinds, "operations": ops}
 
-    def submit(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-        op = str(body.get("op") or "")
+    def submit(self, body: dict[str, Any], device: str = "") -> tuple[int, dict[str, Any]]:
+        op_id = str(body.get("op") or "")
         inputs = [str(p) for p in body.get("inputs") or [] if isinstance(p, str)]
         if not inputs:
             return 400, {"error": "No has elegido ningún archivo."}
+        if len(inputs) > 500:
+            return 400, {"error": "Demasiados archivos de una vez (500 como máximo)."}
         bad = [p for p in inputs if not self.allowed(p) or not os.path.isfile(p)]
         if bad:
             return 403, {"error": f"No se puede usar «{os.path.basename(bad[0])}» desde el móvil."}
-        catalog = {o["id"]: o for o in self.catalog()["operations"]}
-        if op not in catalog:
+        visible = {o["id"] for o in self.catalog()["operations"]}
+        op = REGISTRY.get(op_id)
+        if op is None or op_id not in visible:
             return 400, {"error": "Esa operación no está disponible desde el móvil."}
-        defaults = {o["id"]: o.get("default") for o in catalog[op].get("options") or []}
-        # Solo las opciones que el catálogo enseña al móvil (las de tipo carpeta, que escriben donde quieran, no).
+        if any(not op.accepts_path(p) for p in inputs):
+            return 400, {"error": f"{op.label} no admite alguno de esos archivos."}
         sent = body.get("opts") if isinstance(body.get("opts"), dict) else {}
-        opts = {k: v for k, v in sent.items() if k in defaults}
-        target = body.get("target") or None
-        dest = {"mode": "folder", "folder": str(self.outbox())} if body.get("dest", "inbox") == "inbox" else {"mode": "same"}
-        res = self.host.submit(op, inputs, target, {**defaults, **opts}, dest)
+        try:
+            target = op.check_target(body.get("target") or None, inputs)
+            opts = op.clean_opts(sent)
+        except ValueError as e:
+            return 400, {"error": str(e)}
+        opts["_remote"] = True  # los motores lo miran (Pandoc con --sandbox)
+        # Desde el móvil nunca se reemplaza un archivo existente, diga lo que diga el ajuste del escritorio.
+        dest = ({"mode": "folder", "folder": str(self.outbox())} if body.get("dest", "inbox") == "inbox"
+                else {"mode": "same"}) | {"overwrite": False}
+        res = self.host.submit(op_id, inputs, target, opts, dest)
         if not res.get("ok"):
             return 400, {"error": res.get("error") or "No se ha podido empezar."}
         with self._lock:
-            self._remote_jobs.update(j["id"] for j in res["jobs"])
+            for j in res["jobs"]:
+                self._remote_jobs[j["id"]] = device
         return 200, {"jobs": [self.job_view(j) for j in res["jobs"]]}
 
     def job_view(self, j: dict[str, Any]) -> dict[str, Any]:
-        outputs = [self.entry(p) for p in j.get("outputs") or [] if os.path.exists(p)]
+        outputs = [self.entry(p) for p in j.get("outputs") or [] if os.path.exists(p) and self.allowed(p)]
         return {"id": j["id"], "op": j.get("op"), "label": j.get("label"), "status": j.get("status"),
                 "progress": j.get("progress"), "message": j.get("message") or "", "error": j.get("error") or "",
                 "remote": j["id"] in self._remote_jobs,
@@ -560,7 +606,14 @@ class Remote:
                 "outputs": outputs, "created": j.get("created"), "finished": j.get("finished")}
 
     def jobs(self) -> list[dict[str, Any]]:
-        return [self.job_view(j) for j in self.host.jobs()[:50]]
+        """Los de esta sesión, también los lanzados en el PC, pero solo si sus archivos se pueden ver desde el móvil."""
+        out = []
+        for j in self.host.jobs():
+            if j["id"] in self._remote_jobs or all(self.allowed(p) for p in j.get("inputs") or []):
+                out.append(self.job_view(j))
+            if len(out) >= 50:
+                break
+        return out
 
     def thumb(self, path: str, size: int) -> bytes | None:
         url = self.host.thumbnail(path, max(64, min(512, size)))
@@ -581,6 +634,7 @@ class Remote:
         if p:
             pair = {"code": p["code"], "expires": p["expires"], "qr": qr_svg(f"{url}#pair={p['token']}") if url else ""}
         return {"enabled": self.enabled, "running": self.running, "error": self.error, "port": self.port,
+                "funnel": bool(ts.get("funnel")),
                 "local": f"http://127.0.0.1:{self.port}/", "scope": self.scope, "tailscale": ts, "pairing": pair,
                 "inbox": str(self.inbox()), "outbox": str(self.outbox()), "keep_days": KEEP_DAYS,
                 "pc": socket.gethostname(),
@@ -601,6 +655,10 @@ def _handler(remote: Remote):
     class Handler(BaseHTTPRequestHandler):
         server_version = brand.NAME
         protocol_version = "HTTP/1.1"
+        timeout = 120  # una conexión que no manda nada no se queda con un hilo para siempre
+
+        def version_string(self) -> str:
+            return brand.NAME  # sin la versión de Python
 
         def log_message(self, fmt, *args):  # con pythonw no hay consola: stderr es None
             pass
@@ -634,13 +692,15 @@ def _handler(remote: Remote):
             if path.suffix == ".html":
                 extra["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
                                                     "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
-                                                    "frame-ancestors 'none'")
+                                                    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
                 extra["X-Frame-Options"] = "DENY"
             self.send(200, path.read_bytes(), ctype, extra)
 
         def host_ok(self) -> bool:
             host = (self.headers.get("Host") or "").strip().lower()
             name = host.rsplit(":", 1)[0] if not host.startswith("[") else host.split("]")[0].lstrip("[")
+            if self.headers.get("Tailscale-Funnel-Request"):
+                return False  # publicada en internet con Funnel: esta web es solo para tus dispositivos
             if name in ("127.0.0.1", "localhost") or name.endswith(".ts.net"):
                 return True
             try:
@@ -688,7 +748,10 @@ def _handler(remote: Remote):
             path, q = u.path, parse_qs(u.query)
             arg = lambda k, d="": (q.get(k) or [d])[0]  # noqa: E731
             if path.startswith("/fonts/"):
-                return self.static(FONTS / Path(unquote(path)).name, "max-age=31536000, immutable")
+                name = unquote(path[len("/fonts/"):])
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+\.woff2", name):  # «X:archivo» sería otra unidad
+                    return self.send(404, "No existe")
+                return self.static(FONTS / name, "max-age=31536000, immutable")
             if path in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.png"):
                 size = {"/icon-512.png": 512, "/icon-192.png": 192}.get(path, 180)
                 return self.send(200, remote.icon(size), "image/png", {"Cache-Control": "max-age=86400"})
@@ -698,12 +761,12 @@ def _handler(remote: Remote):
                     return self.static(extra_path, "no-cache")
                 return self.static(extra_path)
             if path == "/f":
-                p = unquote(arg("p"))
+                p = arg("p")  # parse_qs ya lo ha decodificado
                 if not remote.check_link(p, arg("e"), arg("k")):
                     return self.send(403, "Enlace no válido o caducado")
                 return self.serve_file(Path(p), "dl" in q)
             if path == "/thumb":
-                p = unquote(arg("p"))
+                p = arg("p")
                 if not remote.check_link(p, arg("e"), arg("k")):
                     return self.send(403, "Enlace no válido o caducado")
                 try:
@@ -744,8 +807,10 @@ def _handler(remote: Remote):
         # POST
         def do_POST(self):
             if not self.host_ok():
+                self.close_connection = True  # el cuerpo no se lee: la conexión no se puede reutilizar
                 return self.send(421, "Host no válido")
             if not self.same_origin():
+                self.close_connection = True
                 return self.json({"error": "Petición rechazada"}, 403)
             u = urlparse(self.path)
             path, q = u.path, parse_qs(u.query)
@@ -753,10 +818,13 @@ def _handler(remote: Remote):
                 body = self.body_json()
                 name = body.get("name") or device_name(self.headers.get("User-Agent", ""))
                 code, data, session = remote.try_pair(str(body.get("code") or ""), str(body.get("token") or ""), name)
-                extra = {"Set-Cookie": f"{COOKIE}={session}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"} if session else None
+                secure = "; Secure" if (self.headers.get("Host") or "").split(":")[0].lower().endswith(".ts.net") else ""
+                extra = ({"Set-Cookie": f"{COOKIE}={session}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax{secure}"}
+                         if session else None)
                 return self.json(data, code, extra)
             did = self.device()
             if not did:
+                self.close_connection = True
                 return self.json({"error": "Sin sesión"}, 401)
             if path == "/api/logout":
                 remote.revoke(did)
@@ -764,7 +832,7 @@ def _handler(remote: Remote):
             if path == "/api/upload":
                 return self.upload((q.get("name") or [""])[0])
             if path == "/api/jobs":
-                code, data = remote.submit(self.body_json())
+                code, data = remote.submit(self.body_json(), did)
                 return self.json(data, code)
             m = re.fullmatch(r"/api/jobs/([\w-]+)/cancel", path)
             if m:
@@ -791,13 +859,24 @@ def _handler(remote: Remote):
             if length < 0:
                 return self.json({"error": "Falta el tamaño del archivo."}, 411)
             if length > UPLOAD_MAX:
+                self.close_connection = True
                 return self.json({"error": "El archivo es demasiado grande."}, 413)
-            name = safe_name(unquote(raw_name))
+            name = safe_name(raw_name)  # parse_qs ya lo ha decodificado
+            if os.path.splitext(name)[1].lower().lstrip(".") in BLOCKED_UPLOADS:
+                self.close_connection = True
+                return self.json({"error": "Por seguridad, desde el móvil no se pueden subir programas ni accesos directos."}, 415)
             folder = remote.inbox()
+            try:
+                free = shutil.disk_usage(folder).free
+            except OSError:
+                free = 0
+            if free - length < DISK_RESERVE:
+                self.close_connection = True
+                return self.json({"error": "No queda sitio en el disco del PC para este archivo."}, 507)
             with remote._lock:
                 final = unique(folder, name)
                 final.touch()  # reserva el nombre
-            part = final.with_name(final.name + ".part")
+            part = final.with_name(f"{final.name}.{secrets.token_hex(4)}.part")
             left = length
             try:
                 with open(part, "wb") as f:
@@ -837,11 +916,14 @@ def _handler(remote: Remote):
                     return self.send(416, "", extra={"Content-Range": f"bytes */{size}"})
                 code = 206
             length = max(0, end - start + 1)
-            active = p.suffix.lower() in ACTIVE_TYPES
-            download = download or active
-            ctype = "application/octet-stream" if active else (mimetypes.guess_type(p.name)[0] or "application/octet-stream")
+            guess = mimetypes.guess_type(p.name)[0] or ""
+            inline = guess in SAFE_INLINE or guess.startswith(("video/", "audio/"))
+            download = download or not inline
+            ctype = guess if inline else "application/octet-stream"
             self.send_response(code)
             self.send_header("Content-Type", ctype)
+            if guess != "application/pdf":  # el visor de PDF de Chrome no funciona con sandbox
+                self.send_header("Content-Security-Policy", "default-src 'none'; img-src 'self'; media-src 'self'; sandbox")
             self.send_header("Accept-Ranges", "bytes")
             self.send_header("Content-Length", str(length))
             self.send_header("Cache-Control", "private, max-age=600")

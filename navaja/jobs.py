@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import os
+import re
 import subprocess
 import threading
 import time
@@ -179,6 +180,7 @@ class JobContext:
         se añade `suffix` o, si no se da, " (navaja)".
         """
         out_dir = self.dest.dir_for(src)
+        ext = re.sub(r"[^A-Za-z0-9]", "", ext)[:10] or "bin"  # una extensión, nunca un trozo de ruta
         stem = src.stem + suffix
         path = out_dir / f"{stem}.{ext.lstrip('.')}"
         if path.resolve() == src.resolve():
@@ -359,6 +361,14 @@ class JobManager:
         if op is None:
             raise JobError(f"Operación desconocida: {op_id}")
         inputs = [str(p) for p in inputs]
+        if op.kind != URL_KIND:
+            bad = [Path(p).name for p in inputs if not op.accepts_path(p)]
+            if bad:
+                raise JobError(f"{op.label} no admite: {', '.join(bad[:3])}")
+            try:
+                target = op.check_target(target, inputs)
+            except ValueError as e:
+                raise JobError(str(e)) from None
         destination = Destination.from_dict(dest)
         groups = [inputs] if op.batch == "all" else [[p] for p in inputs]
         created = []

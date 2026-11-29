@@ -27,6 +27,10 @@ def office_convert(ctx: JobContext, src: Path, out: Path, powerpoint: bool = Fal
         initialized = True
         ctx.check_cancel()
         app = win32com.client.DispatchEx("PowerPoint.Application" if powerpoint else "Word.Application")
+        try:
+            app.AutomationSecurity = 3  # msoAutomationSecurityForceDisable: las macros del documento no se ejecutan
+        except Exception:  # noqa: BLE001 - versiones de Office sin la propiedad
+            pass
         if powerpoint:
             doc = app.Presentations.Open(str(src.resolve()), ReadOnly=1, Untitled=0, WithWindow=0)
             doc.SaveAs(str(out.resolve()), 32)
@@ -75,16 +79,21 @@ def office_pdf(ctx: JobContext, src: Path, out: Path) -> None:
 
 def pandoc_convert(ctx: JobContext, src: Path, out: Path) -> None:
     cmd = [tools.require("pandoc"), str(src.resolve()), "--standalone", "-o", str(out.resolve())]
+    # Desde el móvil, --sandbox: Pandoc no lee más archivo que el de entrada (un \\input{} de LaTeX o una imagen
+    # de Markdown con una ruta de fuera sacarían ese archivo al resultado). Por lo mismo, sin incrustar ni extraer.
+    remote = bool(ctx.job.opts.get("_remote"))
+    if remote:
+        cmd.insert(1, "--sandbox")
     reader = {"md": "gfm", "markdown": "gfm", "txt": "markdown", "htm": "html", "tex": "latex"}.get(src.suffix[1:].lower())
     if reader:
         cmd += ["-f", reader]
     if out.suffix == ".md":
         cmd += ["-t", "gfm"]
-        if src.suffix.lower() in {".docx", ".odt", ".epub", ".html", ".htm"}:
+        if src.suffix.lower() in {".docx", ".odt", ".epub", ".html", ".htm"} and not remote:
             cmd += ["--extract-media", str(out.with_name(out.stem + "_media").resolve())]
     elif out.suffix == ".txt":
         cmd += ["-t", "plain"]
-    elif out.suffix == ".html":
+    elif out.suffix == ".html" and not remote:
         cmd += ["--embed-resources"]
     code, detail = ctx.run_process(cmd, cwd=str(src.parent.resolve()))
     if code:
