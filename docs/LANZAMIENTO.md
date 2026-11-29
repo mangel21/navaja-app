@@ -28,7 +28,7 @@ puede abrir Miguel Ángel. Orden recomendado: de arriba abajo.
       `brand.POLAR_BENEFIT_ID`. El enlace de pago va en `brand.STORE_URL` y en los botones «Comprar» de la web.
       Prueba una compra en el entorno de pruebas (`NAVAJA_POLAR_API=https://sandbox-api.polar.sh`) y activa la
       clave en Ajustes → Licencia.
-- [ ] **Dominio.** La web y la app usan `navaja.app` de forma provisional (`brand.WEBSITE`, enlaces de la guía del
+- [ ] **Dominio.** La web y la app usan `navajaapp.com` de forma provisional (`brand.WEBSITE`, enlaces de la guía del
       móvil en Ajustes, `site/sitemap.xml`). Compra el que prefieras y cámbialo en esos sitios.
 
 ## 2 bis. FFmpeg y la GPL

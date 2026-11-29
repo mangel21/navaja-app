@@ -9,7 +9,7 @@ import { html, plural, raw, toast } from "../util.js";
 const DEST = [["ask", "Preguntar cada vez"], ["same", "Junto al original"], ["folder", "Carpeta fija"]];
 
 const SCOPES = [["user", "Solo mis carpetas"], ["all", "Todo el PC"]];
-const GUIDE_URL = "https://navaja.app/movil.html";
+const GUIDE_URL = "https://navajaapp.com/movil.html";
 
 let root;
 let engines = null;

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://navaja.app/sitemap.xml
+Sitemap: https://navajaapp.com/sitemap.xml

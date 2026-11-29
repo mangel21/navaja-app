@@ -11,7 +11,7 @@ puede usar desde el móvil, conectándose al PC por Tailscale. Qué entra y qué
 conversion runs on your PC, and you can drive it from your phone over Tailscale. The interface is in Spanish for
 now; English is next on the list.*
 
-- Web: https://navaja.app · Guía del móvil: https://navaja.app/movil.html
+- Web: https://navajaapp.com · Guía del móvil: https://navajaapp.com/movil.html
 - Descargas: [GitHub Releases](https://github.com/mangel21/navaja-app/releases/latest)
 - Licencia: [AGPL-3.0](LICENSE) · Componentes de terceros: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 

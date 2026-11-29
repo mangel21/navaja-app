@@ -1,4 +1,4 @@
-﻿#ifndef AppVersion
+#ifndef AppVersion
   #error AppVersion debe venir de navaja.brand.VERSION a través de build.ps1
 #endif
 #ifndef AppDist
@@ -14,7 +14,7 @@ AppId={{9240FC5C-8612-4654-AB21-B6617DD7203B}
 AppName=Navaja
 AppVersion={#AppVersion}
 AppPublisher=Navaja
-AppPublisherURL=https://navaja.app
+AppPublisherURL=https://navajaapp.com
 DefaultDirName={localappdata}\Programs\Navaja
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest

@@ -19,8 +19,8 @@ SLUG = "NavajaApp"
 APP_ID = "Navaja.App"  # AppUserModelID (barra de tareas)
 
 # Enlaces públicos. Se rellenan al publicar (ver docs/LANZAMIENTO.md).
-WEBSITE = os.environ.get("NAVAJA_WEBSITE", "https://navaja.app")
-STORE_URL = os.environ.get("NAVAJA_STORE_URL", "https://navaja.app/#comprar")
+WEBSITE = os.environ.get("NAVAJA_WEBSITE", "https://navajaapp.com")
+STORE_URL = os.environ.get("NAVAJA_STORE_URL", "https://navajaapp.com/#comprar")
 REPO = os.environ.get("NAVAJA_REPO", "mangel21/navaja-app")  # GitHub: código y versiones publicadas
 SUPPORT_EMAIL = os.environ.get("NAVAJA_SUPPORT", "")
 # Tienda y licencias: Polar (navaja/license.py). El número de organización no es secreto: va dentro de la app.

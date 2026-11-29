@@ -22,7 +22,7 @@ Abre `http://127.0.0.1:8080/` en el navegador.
    - `[FECHA DE PUBLICACIÓN]` / `[PUBLICATION DATE]` (en `privacidad.html`, `terminos.html`, `en/privacy.html` y `en/terms.html`)
 2. **Enlace de compra de la tienda (Polar)**: sustituye los enlaces provisionales `href="#comprar"` (`site/index.html`) y `href="#buy"` (`site/en/index.html`) del botón de compra definitivo (y retira la nota provisional bajo los botones) cuando la tienda esté abierta.
 3. **Precio definitivo**: ahora figura `4,99 €` / `€4.99` (IVA incluido, techo de 5 €) como precio provisional en `site/index.html`, `site/terminos.html`, `site/en/index.html` y `site/en/terms.html`. Si cambia, actualiza los cuatro archivos.
-4. **Dominio definitivo**: `site/robots.txt`, `site/sitemap.xml`, `site/aviso-legal.html` y las etiquetas `<link rel="alternate" hreflang="...">` de los pares ES/EN usan el dominio provisional `https://navaja.app`. Cámbialo si se registra otro dominio.
+4. **Dominio definitivo**: `site/robots.txt`, `site/sitemap.xml`, `site/aviso-legal.html` y las etiquetas `<link rel="alternate" hreflang="...">` de los pares ES/EN usan el dominio provisional `https://navajaapp.com`. Cámbialo si se registra otro dominio.
 5. **Repositorio y descargas**: los enlaces apuntan a `https://github.com/mangel21/navaja-app` y `https://github.com/mangel21/navaja-app/releases/latest`. Cámbialos si el repositorio cambia de nombre o propietario.
 
 ## Capturas (`site/assets/shots/`)
@@ -64,4 +64,4 @@ Opción rápida con GitHub Actions:
 
 1. En el repositorio, entra en **Settings → Pages** y elige **Source: GitHub Actions**.
 2. Añade un flujo que publique la carpeta `site` con `actions/upload-pages-artifact` (`path: site`) y `actions/deploy-pages`.
-3. Si usas dominio propio, añade `site/CNAME` con el dominio (por ejemplo `navaja.app`) y configura los registros DNS.
+3. Si usas dominio propio, añade `site/CNAME` con el dominio (por ejemplo `navajaapp.com`) y configura los registros DNS.
