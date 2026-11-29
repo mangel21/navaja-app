@@ -30,11 +30,17 @@ import time
 import wave
 import zlib
 from functools import lru_cache
+from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from navaja.i18n import _, browser_language, in_language, language  # noqa: E402
+from navaja.registry import translate_operation  # noqa: E402
+
 UI = ROOT / "ui" / "remote"
 FONTS = ROOT / "ui" / "fonts"
 ICON = ROOT / "ui" / "navaja.png"
@@ -336,8 +342,52 @@ JOBS: list[dict] = []
 NEXT_JOB = [0]
 
 
+MOCK_ENGLISH = {
+    "Cambia el formato de la imagen.": "Convert the image to another format.",
+    "Más calidad pesa más.": "Higher quality makes larger files.",
+    "El archivo pesa bastante más.": "Produces a much larger file.",
+    "Fondo de las transparencias": "Background for transparent areas",
+    "Quitar los datos EXIF": "Remove EXIF metadata",
+    "Ubicación, cámara y fecha.": "Location, camera, and date.",
+    "Cambiar tamaño": "Resize",
+    "Reduce o amplía la imagen.": "Make the image smaller or larger.",
+    "Medir por": "Resize by",
+    "Ancho": "Width",
+    "Alto": "Height",
+    "Porcentaje": "Percentage",
+    "Imágenes a PDF": "Images to PDF",
+    "Junta las imágenes en un solo PDF.": "Combine images into one PDF.",
+    "Cambia el formato o el códec del vídeo.": "Change the video format or codec.",
+    "Baja": "Low",
+    "Conservar el audio": "Keep audio",
+    "Extraer el audio": "Extract audio",
+    "Saca la pista de sonido del vídeo.": "Save the audio track from the video.",
+    "Tasa de bits": "Bitrate",
+    "Igualar el volumen": "Normalize volume",
+    "Unir PDF": "Merge PDFs",
+    "Junta varios PDF en uno.": "Combine multiple PDFs into one.",
+    "PDF a imágenes": "PDF to images",
+    "Una imagen por página.": "One image per page.",
+    "ppp": "dpi",
+    "Vacío: todas. Ejemplo: 1-3,5": "Leave blank for all pages. Example: 1-3,5",
+    "Reduce el peso del PDF.": "Make the PDF smaller.",
+    "Nivel": "Level",
+    "Normal": "Standard",
+    "Pasa el documento a otro formato.": "Convert the document to another format.",
+    "Tamaño de página": "Page size",
+    "Título del documento": "Document title",
+    "Cambia el formato del audio.": "Convert the audio to another format.",
+    "FFmpeg no pudo abrir el vídeo: formato no reconocido.": "FFmpeg couldn’t open the video: unrecognized format."
+}
+
+
+def mock_text(text: str) -> str:
+    return MOCK_ENGLISH.get(text, _(text)) if language() == "en" else text
+
+
 def op_label(o: dict, target: str) -> str:
-    return o["label"] + (f" a {target.upper()}" if target else "")
+    label = mock_text(o["label"])
+    return _("{operation} a {target}", operation=label, target=target.upper()) if target else label
 
 
 def out_names(o: dict, inputs: list[dict], target: str, opts: dict) -> list[str]:
@@ -361,7 +411,7 @@ def make_jobs(o: dict, inputs: list[dict], target: str, opts: dict, dest: str) -
         names = out_names(o, g, target, opts)
         base = OUTBOX if dest == "inbox" else dirname(g[0]["path"])
         jobs.append({
-            "id": f"j{NEXT_JOB[0]}", "op": o["id"], "label": op_label(o, target), "t0": time.time(), "dur": JOB_SECONDS + len(g) * 0.5,
+            "id": f"j{NEXT_JOB[0]}", "op": o["id"], "target": target, "t0": time.time(), "dur": JOB_SECONDS + len(g) * 0.5,
             "fail": any("corrupto" in i["name"] for i in g), "cancelled": False, "materialized": False,
             "inputs": [{"name": i["name"], "path": i["path"]} for i in g], "out_paths": [join(base, n) for n in names],
             "created": time.time(), "finished": None, "message": "",
@@ -377,7 +427,7 @@ def job_view(j: dict) -> dict:
     if j["cancelled"]:
         st = "cancelled"; prog = min(1.0, max(0.0, (t - 0.6) / (j["dur"] - 0.6)))
     elif j.get("seed_status"):
-        st = j["seed_status"]; prog = 1.0 if st == "done" else 0.55; err = j.get("seed_error", "")
+        st = j["seed_status"]; prog = 1.0 if st == "done" else 0.55; err = mock_text(j.get("seed_error", ""))
     elif t < 0.6:
         st = "queued"
     elif j["fail"] and t >= j["dur"] * 0.55:
@@ -395,7 +445,7 @@ def job_view(j: dict) -> dict:
         outputs = [e for e in outputs if e]
     if st in ("done", "error", "cancelled") and j["finished"] is None:
         j["finished"] = time.time()
-    return {"id": j["id"], "op": j["op"], "label": j["label"], "status": st, "progress": None if st == "queued" else prog,
+    return {"id": j["id"], "op": j["op"], "label": op_label(OPS_BY_ID[j["op"]], j["target"]), "status": st, "progress": None if st == "queued" else prog,
             "message": msg, "error": err, "remote": True, "inputs": j["inputs"], "outputs": outputs,
             "created": j["created"], "finished": j["finished"]}
 
@@ -411,10 +461,10 @@ def materialize(j: dict) -> None:
 
 def seed_jobs() -> None:
     now = time.time()
-    done = {"id": "j-seed1", "op": "image.convert", "label": "Convertir a JPG", "t0": now - 400, "dur": 5, "fail": False, "cancelled": False,
+    done = {"id": "j-seed1", "op": "image.convert", "target": "jpg", "t0": now - 400, "dur": 5, "fail": False, "cancelled": False,
             "materialized": False, "inputs": [{"name": "IMG_0003.HEIC", "path": join(PICS, "IMG_0003.HEIC")}],
             "out_paths": [join(OUTBOX, "IMG_0003.jpg")], "created": now - 400, "finished": now - 394, "message": "", "seed_status": "done"}
-    bad = {"id": "j-seed2", "op": "video.convert", "label": "Convertir a MP4", "t0": now - 900, "dur": 5, "fail": True, "cancelled": False,
+    bad = {"id": "j-seed2", "op": "video.convert", "target": "mp4", "t0": now - 900, "dur": 5, "fail": True, "cancelled": False,
            "materialized": False, "inputs": [{"name": "grabacion_vieja.avi", "path": join(PICS, "grabacion_vieja.avi")}], "out_paths": [],
            "created": now - 900, "finished": now - 893, "message": "", "seed_status": "error",
            "seed_error": "FFmpeg no pudo abrir el vídeo: formato no reconocido."}
@@ -426,6 +476,10 @@ SESSIONS: dict[str, dict] = {}
 PAIR = {"fails": 0, "block_until": 0.0}
 STATIC = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/pair.js": ("pair.js", "text/javascript; charset=utf-8"),
+    "/i18n.js": ("../js/i18n.js", "text/javascript; charset=utf-8"),
+    "/i18n/es.json": ("../i18n/es.json", "application/json; charset=utf-8"),
+    "/i18n/en.json": ("../i18n/en.json", "application/json; charset=utf-8"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"), "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
     "/pair.html": ("pair.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"),
 }
@@ -518,6 +572,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    def request_language(self):
+        return browser_language(self.headers.get("Accept-Language"))
+
+    @in_language(request_language)
     def do_GET(self):
         if not self.host_ok():
             return self.err(421, "Host no permitido")
@@ -565,9 +623,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"name": "Navaja", "version": "1.0.0", "pc": "ORDENADOR-DE-ANA", "device": s["device"],
                                         "upload_max": UPLOAD_MAX, "licensed": True})
         if path == "/api/catalog":
-            return self.send_json(200, {"kinds": KINDS, "operations": OPS})
+            return self.send_json(200, {
+                "kinds": {k: {**v, "label": _(v["label"])} for k, v in KINDS.items()},
+                "operations": [translate_operation(deepcopy(op), mock_text) for op in OPS],
+            })
         if path == "/api/places":
-            return self.send_json(200, {"places": PLACES, "inbox": INBOX})
+            return self.send_json(200, {"places": [{**p, "name": _(p["name"])} for p in PLACES], "inbox": INBOX})
         if path == "/api/list":
             p = (q.get("path") or [""])[0]
             if not allowed(p):
@@ -586,6 +647,7 @@ class Handler(BaseHTTPRequestHandler):
         self.err(404, "No existe")
 
     # ---- POST
+    @in_language(request_language)
     def do_POST(self):
         if not self.host_ok():
             return self.err(421, "Host no permitido")

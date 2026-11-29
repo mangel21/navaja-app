@@ -1,3 +1,7 @@
+import { applyTranslations, initLanguage, locale, number, plural, supported, t } from "/i18n.js";
+
+const lang = await initLanguage(supported(navigator.language), "/i18n");
+applyTranslations(lang);
 // Navaja móvil · lógica de la interfaz. Sin dependencias, sin compilar.
 // Todo lo que viene del servidor (nombres de archivo, mensajes) entra al DOM con textContent
 // (a través de h()): no hay innerHTML con datos. Los únicos innerHTML son los iconos, que son texto fijo.
@@ -86,12 +90,10 @@ const session = {
 };
 
 const put = (parent, ...kids) => parent.append(...kids.flat().filter(k => k != null && k !== false));
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const clamp01 = x => Math.max(0, Math.min(1, x));
-const comma = s => String(s).replace('.', ',');
-const size = b => b >= 1e9 ? comma((b / 1e9).toFixed(2)) + ' GB'
-  : b >= 1e6 ? comma((b / 1e6).toFixed(b >= 1e8 ? 0 : 1)) + ' MB'
-  : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const size = b => b >= 1e9 ? number(b / 1e9, { maximumFractionDigits: 2 }) + ' GB'
+  : b >= 1e6 ? number(b / 1e6, { maximumFractionDigits: b >= 1e8 ? 0 : 1 }) + ' MB'
+  : number(Math.max(1, Math.round(b / 1e3))) + ' KB';
 const extOf = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; };
 const baseName = p => p.split(/[\\/]/).filter(Boolean).pop() || p;
 const safeUrl = u => typeof u === 'string' && u.startsWith('/') && !u.startsWith('//');
@@ -108,16 +110,16 @@ const S = {
 };
 const nowS = () => (Date.now() + S.skew) / 1000;
 
-function ago(t) {
-  const d = nowS() - t;
-  if (d < 45) return 'ahora';
-  if (d < 3600) return `hace ${Math.max(1, Math.round(d / 60))} min`;
-  if (d < 86400) return `hace ${Math.floor(d / 3600)} h`;
-  return fmtDate(t);
+function ago(epoch) {
+  const d = nowS() - epoch;
+  if (d < 45) return t("now");
+  if (d < 3600) return t("time.minutesAgo", { minutes: Math.max(1, Math.round(d / 60)) });
+  if (d < 86400) return t("time.hoursAgo", { hours: Math.floor(d / 3600) });
+  return fmtDate(epoch);
 }
 function fmtDate(t) {
   const d = new Date(t * 1000), n = new Date();
-  return d.toLocaleDateString('es-ES', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locale, d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 // ============================================================ red
@@ -134,7 +136,7 @@ function goPair() {
 }
 
 async function api(path, { method = 'GET', json, signal } = {}) {
-  const headers = {};
+  const headers = { 'Accept-Language': lang };
   if (method !== 'GET') headers['X-Navaja'] = '1';
   if (json !== undefined) headers['Content-Type'] = 'application/json';
   let r;
@@ -145,13 +147,13 @@ async function api(path, { method = 'GET', json, signal } = {}) {
     });
   } catch (e) {
     if (e && e.name === 'AbortError') throw e;
-    throw new ApiError('Sin conexión con el PC', 0);
+    throw new ApiError(t("phone.offline"), 0);
   }
   const date = Date.parse(r.headers.get('Date') || '');
   if (date) S.skew = date - Date.now();
-  if (r.status === 401) { goPair(); throw new ApiError('Sin sesión', 401); }
+  if (r.status === 401) { goPair(); throw new ApiError(t("phone.noSession"), 401); }
   const d = await r.json().catch(() => null);
-  if (!r.ok) throw new ApiError((d && d.error) || `El PC respondió ${r.status}`, r.status);
+  if (!r.ok) throw new ApiError((d && d.error) || t("phone.httpError", { status: r.status }), r.status);
   return d || {};
 }
 
@@ -206,7 +208,7 @@ function openSheet({ onClose, label } = {}) {
 const closeAllSheets = () => [...sheets].reverse().forEach(s => s.close());
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheets.length) sheets[sheets.length - 1].close(); });
 
-function confirmSheet({ title, text, ok = 'Continuar', danger = false }) {
+function confirmSheet({ title, text, ok = t("continue"), danger = false }) {
   return new Promise(resolve => {
     let answered = false;
     const s = openSheet({ label: title, onClose: () => { if (!answered) resolve(false); } });
@@ -214,7 +216,7 @@ function confirmSheet({ title, text, ok = 'Continuar', danger = false }) {
     s.body.append(h('h3', {}, title), h('p', { class: 'sub-t' }, text));
     s.foot.append(
       h('button', { class: 'btn main', type: 'button', onclick: yes, style: danger ? 'background:var(--err);border-color:var(--err);color:#fff' : null }, ok),
-      h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: () => s.close() }, 'Cancelar'));
+      h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: () => s.close() }, t("cancel")));
   });
 }
 
@@ -223,11 +225,11 @@ async function guardCloud(files) {
   const c = files.filter(f => f.cloud && !cloudOk.has(f.path));
   if (!c.length) return true;
   const ok = await confirmSheet({
-    title: 'Archivo en la nube',
+    title: t("phone.cloudFile"),
     text: c.length === 1
-      ? `«${c[0].name}» está solo en OneDrive. Abrirlo, bajarlo o convertirlo lo descarga entero al PC y puede tardar.`
-      : `${c.length} de estos archivos están solo en OneDrive. Usarlos los descarga enteros al PC y puede tardar.`,
-    ok: 'Seguir',
+      ? t("phone.cloudFileHelp", { file: c[0].name })
+      : t("phone.cloudFilesHelp", { count: c.length }),
+    ok: t("proceed"),
   });
   if (ok) c.forEach(f => cloudOk.add(f.path));
   return ok;
@@ -245,7 +247,7 @@ async function loadCatalog() {
   }
   renderConvert();
 }
-const kindLabel = k => (k && S.catalog && S.catalog.kinds[k] && S.catalog.kinds[k].label) || 'Otros archivos';
+const kindLabel = k => (k && S.catalog && S.catalog.kinds[k] && S.catalog.kinds[k].label) || t("otherFiles");
 const kindOfFile = f => S.extKind.get(f.ext) || (f.kind && S.catalog && S.catalog.kinds[f.kind] ? f.kind : null);
 const accepts = (op, f) => op.accepts ? op.accepts.includes(f.ext) : op.kind === kindOfFile(f);
 const opsFor = files => S.catalog ? S.catalog.operations.filter(op => files.some(f => accepts(op, f))) : [];
@@ -283,7 +285,7 @@ function download(url, name) {
 
 async function fetchFile(f, onProgress) {
   const r = await fetch(f.url, { credentials: 'same-origin' });
-  if (!r.ok) throw new Error('El PC respondió ' + r.status);
+  if (!r.ok) throw new Error(t("phone.httpError", { status: r.status }));
   const type = r.headers.get('Content-Type') || 'application/octet-stream';
   const total = +r.headers.get('Content-Length') || f.size || 0;
   if (!r.body || !r.body.getReader) return new File([await r.blob()], f.name, { type });
@@ -309,8 +311,8 @@ async function saveFiles(files) {
     // Demasiado grande para tenerlo en memoria: lo baja el propio navegador.
     for (const [i, f] of files.entries()) { setTimeout(() => download(f.dl || f.url, f.name), i * 700); markSaved(f.path); emitSave(f.path); }
     toast(files.length === 1
-      ? 'El navegador lo está bajando. Mira la flecha de descargas; queda en Descargas.'
-      : 'El navegador está bajando los archivos. Mira la flecha de descargas.', '', 8000);
+      ? t("phone.downloadOne")
+      : t("phone.downloadMany"), '', 8000);
     return;
   }
 
@@ -323,7 +325,7 @@ async function saveFiles(files) {
     }
   } catch (err) {
     files.forEach(f => { saving.delete(f.path); emitSave(f.path); });
-    toast('No se pudo guardar: ' + err.message, 'err', 6000);
+    toast(t("phone.saveError", { error: err.message }), 'err', 6000);
     return;
   }
   files.forEach(f => saving.delete(f.path));
@@ -334,15 +336,15 @@ async function saveFiles(files) {
     files.forEach(f => emitSave(f.path));
     try {
       await navigator.share({ files: ready });
-      finish(); toast(files.length === 1 ? 'Guardado en el móvil' : 'Guardados en el móvil', 'ok');
+      finish(); toast(plural("phone.saved", files.length), 'ok');
       return;
     } catch (e) {
       if (e.name === 'AbortError') { files.forEach(f => emitSave(f.path)); return; }
       if (e.name === 'NotAllowedError') {
         // iOS caduca el permiso si la descarga fue larga: hace falta un toque nuevo.
         files.forEach(f => emitSave(f.path));
-        toast('Listo para guardar.', 'ok', 15000, {
-          label: 'Guardar',
+        toast(t("phone.readyToSave"), 'ok', 15000, {
+          label: t("save"),
           fn: () => navigator.share({ files: ready }).then(finish).catch(() => {}),
         });
         return;
@@ -355,7 +357,7 @@ async function saveFiles(files) {
     setTimeout(() => { download(url, file.name); setTimeout(() => URL.revokeObjectURL(url), 60000); }, i * 600);
   });
   finish();
-  toast('Pasado al móvil. Si el navegador pregunta, pulsa «Descargar»: queda en Descargas.', 'ok', 6500);
+  toast(t("phone.sent"), 'ok', 6500);
 }
 
 function saveButton(f) {
@@ -365,7 +367,7 @@ function saveButton(f) {
     const p = saving.get(f.path);
     btn.className = 'round' + (p == null && savedSet.has(f.path) ? ' done' : '');
     btn.disabled = p != null;
-    btn.setAttribute('aria-label', p != null ? 'Guardando' : savedSet.has(f.path) ? 'Guardar otra vez en el móvil' : 'Guardar en el móvil');
+    btn.setAttribute('aria-label', p != null ? t("phone.saving") : savedSet.has(f.path) ? t("phone.saveAgain") : t("phone.save"));
     if (p != null) {
       btn.replaceChildren(
         (() => {
@@ -401,7 +403,7 @@ function viewKind(f) {
 function thumbEl(e) {
   const box = h('div', { class: 'thumb' + (e.dir ? ' dir' : '') });
   if (e.dir) { box.append(ico('folder')); return box; }
-  box.append(h('span', { class: 'code' }, e.ext || 'ARCHIVO'));
+  box.append(h('span', { class: 'code' }, e.ext || t("genericFile")));
   if (e.thumb && !e.cloud && safeUrl(e.thumb)) {
     const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', src: thumbUrl(e.thumb) });
     img.addEventListener('error', () => img.remove());
@@ -413,7 +415,7 @@ function thumbEl(e) {
 function entryMeta(e) {
   return [
     e.ext && !e.cloud && h('span', { class: 'tag out' }, h('span', {}, e.ext)),
-    e.cloud && h('span', { class: 'cloud' }, ico('cloud'), 'En la nube'),
+    e.cloud && h('span', { class: 'cloud' }, ico('cloud'), t("phone.inCloud")),
     h('span', { class: 'mono' }, size(e.size || 0)),
     e.mtime ? h('span', {}, fmtDate(e.mtime)) : null,
   ];
@@ -453,13 +455,13 @@ function openFileSheet(f, { view = false } = {}) {
   }
   const prog = h('i');
   const progBox = h('div', { class: 'save-progress', hidden: true }, prog);
-  const saveLbl = h('span', {}, 'Guardar en el móvil');
+  const saveLbl = h('span', {}, t("phone.save"));
   const saveBtn = h('button', { class: 'btn main', type: 'button', onclick: () => saveFiles([f]) }, ico('down'), saveLbl);
   const paint = () => {
     const p = saving.get(f.path);
     progBox.hidden = p == null; prog.style.transform = `scaleX(${p || 0})`;
     saveBtn.disabled = p != null;
-    saveLbl.textContent = p != null ? `Pasando al móvil · ${Math.round(p * 100)} %` : savedSet.has(f.path) ? 'Guardar otra vez' : 'Guardar en el móvil';
+    saveLbl.textContent = p != null ? t("phone.sendingProgress", { percent: Math.round(p * 100) }) : savedSet.has(f.path) ? t("phone.saveAgainShort") : t("phone.save");
   };
   onSave(f.path, saveBtn, paint); paint();
 
@@ -474,40 +476,40 @@ function openFileSheet(f, { view = false } = {}) {
     if (vk === 'image') {
       const img = h('img', { alt: f.name, src: f.url });
       img.addEventListener('error', () => {
-        if (hasThumb) { img.src = thumbUrl(f.thumb, 512); media.append(h('div', { class: 'cap' }, 'Este navegador no puede mostrar el original. Es una vista reducida.')); }
-        else { media.replaceChildren(h('div', { class: 'cap' }, 'Este navegador no puede mostrar este archivo. Bájalo o conviértelo.')); }
+        if (hasThumb) { img.src = thumbUrl(f.thumb, 512); media.append(h('div', { class: 'cap' }, t("phone.previewReduced"))); }
+        else { media.replaceChildren(h('div', { class: 'cap' }, t("phone.previewUnsupported"))); }
       }, { once: true });
       media.replaceChildren(img);
     } else if (vk === 'video') {
       const v = h('video', { src: f.url, controls: true, playsinline: true, preload: 'metadata', poster: hasThumb ? thumbUrl(f.thumb, 512) : null });
-      v.addEventListener('error', () => media.append(h('div', { class: 'cap' }, 'No se puede reproducir aquí. Bájalo al móvil o conviértelo a MP4.')), { once: true });
+      v.addEventListener('error', () => media.append(h('div', { class: 'cap' }, t("phone.videoUnsupported"))), { once: true });
       media.replaceChildren(v); v.play().catch(() => {});
     } else if (vk === 'audio') {
       const a = h('audio', { src: f.url, controls: true, preload: 'metadata' });
-      a.addEventListener('error', () => media.append(h('div', { class: 'cap' }, 'No se puede reproducir aquí. Bájalo al móvil.')), { once: true });
+      a.addEventListener('error', () => media.append(h('div', { class: 'cap' }, t("phone.audioUnsupported"))), { once: true });
       media.replaceChildren(...[hasThumb ? media.firstChild : null, a].filter(Boolean)); a.play().catch(() => {});
     }
   }
 
   async function doConvert() {
-    if (!S.catalog) { toast('Todavía no tengo el catálogo del PC. Prueba en un momento.', 'err'); return; }
+    if (!S.catalog) { toast(t("phone.catalogRetry"), 'err'); return; }
     if (!(await guardCloud([f]))) return;
     openConvert(groupFiles([f]), { dest: 'same', onLaunched: jobs => afterLaunch(jobs, false) });
   }
 
   async function doTrash() {
-    const ok = await confirmSheet({ title: 'Mandar a la Papelera', text: `«${f.name}» se manda a la Papelera del PC. Desde allí se puede recuperar.`, ok: 'Mandar a la Papelera', danger: true });
+    const ok = await confirmSheet({ title: t("phone.trash"), text: t("phone.trashConfirm", { file: f.name }), ok: t("phone.trash"), danger: true });
     if (!ok) return;
     try {
       await api('/api/trash', { method: 'POST', json: { path: f.path } });
       S.trashed.add(f.path); S.sel.delete(f.path);
-      s.close(); toast('Enviado a la Papelera del PC', 'ok');
+      s.close(); toast(t("phone.trashed"), 'ok');
       renderJobs(); pcRefresh(); renderActionBar();
     } catch (e) { toast(e.message, 'err', 6000); }
   }
 
   put(s.body,
-    f.cloud ? h('div', { class: 'warn-box' }, ico('cloud'), h('span', {}, 'Este archivo está solo en OneDrive. Verlo, bajarlo o convertirlo lo descarga entero al PC y puede tardar.')) : null,
+    f.cloud ? h('div', { class: 'warn-box' }, ico('cloud'), h('span', {}, t("phone.cloudPreviewHelp"))) : null,
     media,
     h('h3', {}, f.name),
     h('div', { class: 'facts' },
@@ -515,9 +517,9 @@ function openFileSheet(f, { view = false } = {}) {
       h('span', { class: 'mono' }, size(f.size || 0)),
       f.mtime ? h('span', {}, fmtDate(f.mtime)) : null),
     saveBtn, progBox,
-    vk ? h('button', { class: 'btn', type: 'button', onclick: doView }, ico('eye'), vk === 'pdf' ? 'Abrir el PDF' : 'Ver') : null,
-    h('button', { class: 'btn', type: 'button', onclick: doConvert }, ico('swap'), 'Convertir…'),
-    canTrash(f.path) ? h('button', { class: 'btn danger', type: 'button', onclick: doTrash }, ico('trash'), 'Borrar del PC') : null);
+    vk ? h('button', { class: 'btn', type: 'button', onclick: doView }, ico('eye'), vk === 'pdf' ? t("phone.openPdf") : t("view")) : null,
+    h('button', { class: 'btn', type: 'button', onclick: doConvert }, ico('swap'), t("convertEllipsis")),
+    canTrash(f.path) ? h('button', { class: 'btn danger', type: 'button', onclick: doTrash }, ico('trash'), t("phone.delete")) : null);
   if (view && vk && vk !== 'pdf') doView();
   return s;
 }
@@ -546,8 +548,8 @@ function validValue(o, v) {
 }
 
 function openConvert(groups, { dest, onLaunched }) {
-  if (!S.catalog) { toast('Todavía no tengo el catálogo del PC.', 'err'); return; }
-  const s = openSheet({ label: 'Convertir' });
+  if (!S.catalog) { toast(t("phone.catalogMissing"), 'err'); return; }
+  const s = openSheet({ label: t("convert") });
   const st = { group: groups.length === 1 ? groups[0] : null, op: null, target: '', opts: {}, busy: false };
   let step = groups.length > 1 ? 'groups' : 'ops';
 
@@ -581,7 +583,7 @@ function openConvert(groups, { dest, onLaunched }) {
   }
   const canBack = () => (step === 'config' && (opsFor(st.group.files).length > 1 || groups.length > 1)) || (step === 'ops' && groups.length > 1);
   const head = (title) => h('div', { class: 'sheet-head' + (canBack() ? '' : ' nb') },
-    canBack() ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Atrás', onclick: back }, ico('back')) : null,
+    canBack() ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': t("back"), onclick: back }, ico('back')) : null,
     h('h3', {}, title));
 
   function show() {
@@ -591,24 +593,24 @@ function openConvert(groups, { dest, onLaunched }) {
   }
 
   function viewGroups() {
-    s.body.append(h('h3', {}, '¿Qué conviertes?'), h('p', { class: 'sub-t' }, 'Hay archivos de tipos distintos. Se convierten por grupos.'),
+    s.body.append(h('h3', {}, t("phone.chooseType")), h('p', { class: 'sub-t' }, t("phone.groupHelp")),
       ...groups.map(g => {
         const n = opsFor(g.files).length;
         return h('button', { class: 'oprow' + (n ? '' : ' off'), type: 'button', disabled: !n, onclick: () => { pickGroup(g); show(); } },
-          h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 't' }, g.label), h('div', { class: 'd' }, plural(g.files.length, 'archivo', 'archivos') + (n ? '' : ' · sin operaciones'))),
+          h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 't' }, g.label), h('div', { class: 'd' }, plural("count.files", g.files.length) + (n ? '' : t("phone.noOperations")))),
           n ? h('span', { class: 'chev' }, ico('chev')) : null);
       }));
   }
 
   function summary(files) {
     const names = files.slice(0, 2).map(f => f.name).join(', ');
-    return files.length > 2 ? `${names} y ${files.length - 2} más` : names;
+    return files.length > 2 ? t("activity.moreInputs", { first: names, more: files.length - 2 }) : names;
   }
 
   function viewOps() {
     const ops = opsFor(st.group.files);
-    s.body.append(head(st.group.label), h('p', { class: 'sum' }, `${plural(st.group.files.length, 'archivo', 'archivos')} · ${summary(st.group.files)}`),
-      h('div', { class: 'eyebrow', style: 'margin-top:12px' }, 'Qué hacer'),
+    s.body.append(head(st.group.label), h('p', { class: 'sum' }, `${plural("count.files", st.group.files.length)} · ${summary(st.group.files)}`),
+      h('div', { class: 'eyebrow', style: 'margin-top:12px' }, t("phone.chooseAction")),
       ...ops.map(op => h('button', { class: 'oprow', type: 'button', onclick: () => { pickOp(op); show(); } },
         h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 't' }, op.label), op.description ? h('div', { class: 'd' }, op.description) : null),
         h('span', { class: 'chev' }, ico('chev')))));
@@ -621,12 +623,12 @@ function openConvert(groups, { dest, onLaunched }) {
 
   function paintGo() {
     const n = finalFiles().length;
-    goLbl.textContent = st.busy ? 'Lanzando…' : `Convertir ${plural(n, 'archivo', 'archivos')}`;
+    goLbl.textContent = st.busy ? t("phone.starting") : t("phone.convertCount", { files: plural("count.files", n) });
     goBtn.disabled = st.busy || !n;
     noteBox.textContent = [
-      n < st.group.files.length ? `Se aplica a ${n} de ${st.group.files.length} archivos; el resto no encaja con esta operación${st.target ? ' y este formato' : ''}.` : '',
-      st.op.batch === 'all' && n > 1 ? 'Sale un solo archivo con todos juntos.' : '',
-      dest === 'inbox' ? 'El resultado queda en «Para el móvil», en el PC, y lo ves en Actividad.' : 'El resultado queda junto al original, en el PC.',
+      n < st.group.files.length ? t("phone.partial", { supported: n, total: st.group.files.length, format: st.target ? t("phone.partialFormat") : '' }) : '',
+      st.op.batch === 'all' && n > 1 ? t("phone.mergeHelp") : '',
+      dest === 'inbox' ? t("phone.outboxHelp") : t("phone.sameHelp"),
     ].filter(Boolean).join(' ');
   }
 
@@ -634,10 +636,10 @@ function openConvert(groups, { dest, onLaunched }) {
     const op = st.op;
     const targets = targetsOf();
     put(s.body, head(op.label), op.description ? h('p', { class: 'sub-t', style: 'margin-left:0' }, op.description) : null,
-      h('p', { class: 'sum' }, `${plural(st.group.files.length, 'archivo', 'archivos')} · ${summary(st.group.files)}`));
+      h('p', { class: 'sum' }, `${plural("count.files", st.group.files.length)} · ${summary(st.group.files)}`));
     if (targets.length) {
-      s.body.append(h('div', { class: 'eyebrow' }, 'Formato de salida'),
-        h('div', { class: 'fmts', role: 'radiogroup', 'aria-label': 'Formato de salida' },
+      s.body.append(h('div', { class: 'eyebrow' }, t("outputFormat")),
+        h('div', { class: 'fmts', role: 'radiogroup', 'aria-label': t("outputFormat") },
           targets.map(t => h('button', {
             class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(t === st.target),
             onclick: ev => {
@@ -655,7 +657,7 @@ function openConvert(groups, { dest, onLaunched }) {
 
   function renderOpts() {
     const list = visibleOpts();
-    optsBox.replaceChildren(...[list.length ? h('div', { class: 'eyebrow' }, 'Opciones') : null, ...list.map(optControl)].filter(Boolean));
+    optsBox.replaceChildren(...[list.length ? h('div', { class: 'eyebrow' }, t("options")) : null, ...list.map(optControl)].filter(Boolean));
   }
 
   function optControl(o) {
@@ -704,7 +706,7 @@ function openConvert(groups, { dest, onLaunched }) {
     // text, pages
     const inp = h('input', {
       type: 'text', id, value: String(val() ?? ''), autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
-      placeholder: o.type === 'pages' ? 'Ej.: 1-3, 5' : '', 'aria-label': o.label || o.id,
+      placeholder: o.type === 'pages' ? t("pages.example") : '', 'aria-label': o.label || o.id,
     });
     inp.addEventListener('input', () => set(inp.value));
     return h('div', { class: 'opt' }, h('div', { class: 'opt-head' }, label), help, h('div', { class: 'field ctl' }, inp));
@@ -741,7 +743,7 @@ function afterLaunch(jobs, goActivity) {
   S.jobs = [...jobs.filter(j => !known.has(j.id)), ...S.jobs];
   for (const j of jobs) seen.set(j.id, j.status);
   renderJobs(); updateBadge();
-  toast(plural(jobs.length, 'trabajo en marcha', 'trabajos en marcha'), 'ok', 4000, goActivity ? null : { label: 'Actividad', fn: () => setTab('jobs') });
+  toast(plural("phone.jobsRunning", jobs.length), 'ok', 4000, goActivity ? null : { label: t("activity"), fn: () => setTab('jobs') });
   if (goActivity) setTab('jobs');
   pollNow();
 }
@@ -767,13 +769,14 @@ function unlockScreen() { try { if (wakeLock) wakeLock.release(); } catch { /* i
 
 function startUpload(u) {
   const max = S.info && S.info.upload_max;
-  if (!u.size) return failUpload(u, 'El archivo está vacío.');
-  if (max && u.size > max) return failUpload(u, `Pesa más de lo que admite el PC (${size(max)}).`);
+  if (!u.size) return failUpload(u, t("phone.emptyFile"));
+  if (max && u.size > max) return failUpload(u, t("phone.uploadLimit", { limit: size(max) }));
   u.status = 'uploading'; u.p = 0; activeUp++; lockScreen();
   const xhr = new XMLHttpRequest();
   u.xhr = xhr;
   xhr.open('POST', '/api/upload?name=' + encodeURIComponent(u.name));
   xhr.setRequestHeader('X-Navaja', '1');
+  xhr.setRequestHeader('Accept-Language', lang);
   xhr.setRequestHeader('Content-Type', 'application/octet-stream');
   xhr.upload.onprogress = e => { if (e.lengthComputable) { u.p = e.loaded / e.total; paintUpload(u); } };
   const end = () => { activeUp--; u.xhr = null; if (!activeUp) unlockScreen(); renderConvert(); pumpUploads(); };
@@ -782,11 +785,11 @@ function startUpload(u) {
     try { d = JSON.parse(xhr.responseText); } catch { /* sin JSON */ }
     if (xhr.status === 401) { goPair(); }
     if (xhr.status === 200 && d.file) { u.status = 'done'; u.p = 1; u.entry = d.file; u.error = ''; }
-    else { u.status = 'error'; u.error = xhr.status === 413 ? 'Es demasiado grande para el PC.' : (d.error || `El PC respondió ${xhr.status}`); }
+    else { u.status = 'error'; u.error = xhr.status === 413 ? t("phone.fileTooBig") : (d.error || t("phone.httpError", { status: xhr.status })); }
     end();
   };
-  xhr.onerror = () => { u.status = 'error'; u.error = 'Se cortó la conexión con el PC.'; end(); };
-  xhr.onabort = () => { if (u.status === 'uploading') { u.status = 'error'; u.error = 'Cancelado.'; } end(); };
+  xhr.onerror = () => { u.status = 'error'; u.error = t("phone.connectionLost"); end(); };
+  xhr.onabort = () => { if (u.status === 'uploading') { u.status = 'error'; u.error = t("phone.canceled"); } end(); };
   xhr.send(u.file);
 }
 function failUpload(u, msg) { u.status = 'error'; u.error = msg; renderConvert(); }
@@ -802,10 +805,10 @@ function paintUpload(u) {
   if (!ui) return;
   ui.bar.style.transform = `scaleX(${u.status === 'uploading' ? u.p : 0})`;
   ui.state.replaceChildren(
-    u.status === 'queued' ? 'En espera'
-    : u.status === 'uploading' ? (u.p >= 1 ? 'Guardando en el PC…' : `Subiendo · ${Math.round(u.p * 100)} %`)
-    : u.status === 'done' ? h('span', { class: 'ok' }, 'En el PC')
-    : h('span', { class: 'err' }, u.error || 'No se subió'));
+    u.status === 'queued' ? t("phone.waiting")
+    : u.status === 'uploading' ? (u.p >= 1 ? t("phone.savingOnPc") : t("phone.uploadProgress", { percent: Math.round(u.p * 100) }))
+    : u.status === 'done' ? h('span', { class: 'ok' }, t("phone.onPc"))
+    : h('span', { class: 'err' }, u.error || t("phone.uploadFailed")));
 }
 
 function uploadRow(u) {
@@ -817,8 +820,8 @@ function uploadRow(u) {
     h('div', { class: 'body' },
       h('div', { class: 'title' }, u.name),
       h('div', { class: 'sub' }, h('span', { class: 'tag out' }, h('span', {}, u.ext || 'archivo')), h('span', { class: 'mono' }, size(u.size)), state)),
-    u.status === 'error' && u.error !== 'El archivo está vacío.' ? h('button', { class: 'round quiet', type: 'button', 'aria-label': 'Reintentar', onclick: () => retryUpload(u) }, ico('again')) : null,
-    h('button', { class: 'round quiet', type: 'button', 'aria-label': u.status === 'done' ? 'Quitar de la lista' : 'Cancelar', onclick: () => removeUpload(u) }, ico('x')),
+    u.status === 'error' && u.error !== t("phone.emptyFile") ? h('button', { class: 'round quiet', type: 'button', 'aria-label': t("retry"), onclick: () => retryUpload(u) }, ico('again')) : null,
+    h('button', { class: 'round quiet', type: 'button', 'aria-label': u.status === 'done' ? t("convert.remove") : t("cancel"), onclick: () => removeUpload(u) }, ico('x')),
     h('div', { class: 'bar-line' }, bar));
   paintUpload(u);
   return row;
@@ -832,15 +835,15 @@ function renderConvert() {
   const pane = $('#tab-convert');
   const parts = [];
   if (!S.catalog && S.catalogErr) {
-    parts.push(h('div', { class: 'err-box' }, h('p', {}, 'No he podido cargar el catálogo del PC: ' + S.catalogErr),
-      h('button', { class: 'btn', type: 'button', onclick: loadCatalog }, ico('again'), 'Reintentar')));
+    parts.push(h('div', { class: 'err-box' }, h('p', {}, t("phone.catalogError", { error: S.catalogErr })),
+      h('button', { class: 'btn', type: 'button', onclick: loadCatalog }, ico('again'), t("retry"))));
   }
   if (!S.uploads.length) {
     parts.push(h('div', { class: 'pick-box' },
-      pickLabel('Elegir archivos', 'primary'),
-      h('p', { class: 'hint' }, 'Se suben al PC y se convierten allí. El resultado te espera en Actividad.')));
+      pickLabel(t("chooseFiles"), 'primary'),
+      h('p', { class: 'hint' }, t("phone.pickHelp"))));
     if (S.catalog) {
-      parts.push(h('div', { class: 'eyebrow' }, 'Qué se puede convertir'),
+      parts.push(h('div', { class: 'eyebrow' }, t("phone.supported")),
         h('div', { class: 'specs' }, Object.entries(S.catalog.kinds).map(([k, v]) =>
           h('div', { class: 'spec' }, h('b', {}, v.label || k), h('span', {}, (v.exts || []).slice(0, 10).join(' ') + ((v.exts || []).length > 10 ? ' …' : ''))))));
     }
@@ -851,24 +854,24 @@ function renderConvert() {
       if (!groups.has(k)) groups.set(k, { kind: k, label: kindLabel(k), ups: [] });
       groups.get(k).ups.push(u);
     }
-    parts.push(h('div', { class: 'sec-head' }, h('h2', {}, 'Archivos'),
-      h('button', { class: 'link', type: 'button', onclick: () => [...S.uploads].forEach(removeUpload) }, 'Vaciar')));
+    parts.push(h('div', { class: 'sec-head' }, h('h2', {}, t("files")),
+      h('button', { class: 'link', type: 'button', onclick: () => [...S.uploads].forEach(removeUpload) }, t("clear"))));
     for (const g of groups.values()) {
       const settled = g.ups.every(u => u.status === 'done' || u.status === 'error');
       const ready = g.ups.filter(u => u.status === 'done');
       const bad = g.ups.filter(u => u.status === 'error').length;
       const noOps = S.catalog && settled && ready.length && !opsFor(ready.map(u => u.entry)).length;
       parts.push(h('div', { class: 'group' },
-        h('div', { class: 'group-head' }, h('div', { class: 'eyebrow' }, g.label), h('span', { class: 'meta' }, plural(g.ups.length, 'archivo', 'archivos'))),
+        h('div', { class: 'group-head' }, h('div', { class: 'eyebrow' }, g.label), h('span', { class: 'meta' }, plural("count.files", g.ups.length))),
         h('div', { class: 'list' }, g.ups.map(uploadRow)),
-        noOps ? h('p', { class: 'group-note' }, 'Navaja no tiene operaciones para este tipo de archivo.')
+        noOps ? h('p', { class: 'group-note' }, t("phone.unsupportedGroup"))
           : h('button', {
             class: 'primary', type: 'button', disabled: !settled || !ready.length || !S.catalog,
             onclick: () => convertUploads(g, ready),
-          }, settled ? `Convertir ${plural(ready.length, 'archivo', 'archivos')}` : 'Subiendo…'),
-        bad && settled ? h('p', { class: 'group-note' }, bad === 1 ? 'Un archivo no se ha subido.' : `${bad} archivos no se han subido.`) : null));
+          }, settled ? t("phone.convertCount", { files: plural("count.files", ready.length) }) : t("phone.uploading")),
+        bad && settled ? h('p', { class: 'group-note' }, plural("phone.uploadFailures", bad)) : null));
     }
-    parts.push(h('div', { class: 'more' }, pickLabel('Añadir más', 'btn')));
+    parts.push(h('div', { class: 'more' }, pickLabel(t("addMore"), 'btn')));
   }
   pane.replaceChildren(...parts);
 }
@@ -916,15 +919,15 @@ function buildPc() {
 const placeIcon = i => ({ download: 'down', downloads: 'down', desktop: 'desktop', documents: 'doc', docs: 'doc', pictures: 'image', images: 'image', photos: 'image', music: 'music', videos: 'film', video: 'film', drive: 'drive', disk: 'drive', home: 'home', cloud: 'cloud', onedrive: 'cloud' }[String(i || '').toLowerCase()] || 'folder');
 
 function pcBarView() {
-  if (pc.path == null) return [h('h1', { class: 'pc-name' }, 'Este PC')];
+  if (pc.path == null) return [h('h1', { class: 'pc-name' }, t("phone.thisPc"))];
   const files = pc.list ? pc.list.entries.filter(e => !e.dir) : [];
   const pickable = files.filter(e => !e.cloud);
   const allSel = pickable.length && pickable.every(e => S.sel.has(e.path));
   return [
-    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Subir una carpeta', onclick: () => pcGo(pc.list ? pc.list.parent : null) }, ico('back')),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': t("phone.parentFolder"), onclick: () => pcGo(pc.list ? pc.list.parent : null) }, ico('back')),
     h('div', { class: 'pc-ttl' }, h('div', { class: 'pc-name' }, (pc.list && pc.list.name) || baseName(pc.path)), h('div', { class: 'pc-path mono' }, pc.path)),
-    pickable.length ? h('button', { class: 'link', type: 'button', onclick: () => { if (allSel) pickable.forEach(e => S.sel.delete(e.path)); else pickable.forEach(e => S.sel.add(e.path)); renderPc(); renderActionBar(); } }, allSel ? 'Ninguno' : 'Todo') : null,
-    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Actualizar', onclick: () => pcLoad(pc.path, { silent: true }) }, ico('again')),
+    pickable.length ? h('button', { class: 'link', type: 'button', onclick: () => { if (allSel) pickable.forEach(e => S.sel.delete(e.path)); else pickable.forEach(e => S.sel.add(e.path)); renderPc(); renderActionBar(); } }, allSel ? t("none") : t("all")) : null,
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': t("refresh"), onclick: () => pcLoad(pc.path, { silent: true }) }, ico('again')),
   ];
 }
 
@@ -934,12 +937,12 @@ function renderPc() {
   if (pc.path == null) {
     if (pcBody.firstChild !== placesEl) pcBody.replaceChildren(placesEl);
     if (!pc.places.length) {
-      placesEl.replaceChildren(h('div', { class: 'empty' }, pc.error || 'Cargando los lugares del PC…'));
+      placesEl.replaceChildren(h('div', { class: 'empty' }, pc.error || t("phone.loadingFolders")));
       return;
     }
     if (placesEl.firstChild && !placesEl.firstChild.dataset.k) placesEl.replaceChildren();
     const all = [...pc.places];
-    if (pc.inbox && !all.some(p => p.path === pc.inbox)) all.unshift({ name: 'Desde el móvil', path: pc.inbox, icon: 'phone' });
+    if (pc.inbox && !all.some(p => p.path === pc.inbox)) all.unshift({ name: t("phone.inbox"), path: pc.inbox, icon: 'phone' });
     reconcile(placesEl, all, p => p.path, p => p.name + p.path,
       p => h('button', { class: 'row tap', type: 'button' },
         h('div', { class: 'thumb dir' }, ico(p.icon === 'phone' ? 'phone' : placeIcon(p.icon))),
@@ -954,16 +957,16 @@ function renderPc() {
   }
   if (pc.error) {
     pcBody.replaceChildren(h('div', { class: 'err-box' }, h('p', {}, pc.error),
-      h('button', { class: 'btn', type: 'button', onclick: () => pcLoad(pc.path) }, ico('again'), 'Reintentar')));
+      h('button', { class: 'btn', type: 'button', onclick: () => pcLoad(pc.path) }, ico('again'), t("retry"))));
     return;
   }
   const entries = pc.list ? pc.list.entries : [];
   pc.by = new Map(entries.map(e => [e.path, e]));
   if (pcBody.firstChild !== listEl) pcBody.replaceChildren(listEl);
   pcBody.querySelectorAll('.pc-note, .empty').forEach(n => n.remove());
-  if (!entries.length) { listEl.replaceChildren(); pcBody.append(h('div', { class: 'empty' }, 'Esta carpeta está vacía.')); return; }
+  if (!entries.length) { listEl.replaceChildren(); pcBody.append(h('div', { class: 'empty' }, t("phone.emptyFolder"))); return; }
   reconcile(listEl, entries, e => e.path, e => [e.name, e.size, e.mtime, e.thumb, e.cloud, S.sel.has(e.path)].join('|'), pcRow);
-  if (pc.list.truncated) pcBody.append(h('p', { class: 'hint pc-note' }, 'Hay más de 3000 elementos. Solo se ven los primeros.'));
+  if (pc.list.truncated) pcBody.append(h('p', { class: 'hint pc-note' }, t("phone.folderLimit")));
 }
 
 function pcRow(e) {
@@ -975,7 +978,7 @@ function pcRow(e) {
   const sel = S.sel.has(e.path);
   return h('div', { class: 'row tap' + (sel ? ' sel' : ''), role: 'button', tabindex: '0', 'aria-pressed': String(sel) }, thumbEl(e),
     h('div', { class: 'body' }, h('div', { class: 'title' }, e.name), h('div', { class: 'sub' }, entryMeta(e))),
-    h('span', { class: 'pick', role: 'checkbox', 'aria-checked': String(sel), 'aria-label': 'Seleccionar ' + e.name }, h('i', {}, ico('check'))));
+    h('span', { class: 'pick', role: 'checkbox', 'aria-checked': String(sel), 'aria-label': t("phone.selectFile", { file: e.name }) }, h('i', {}, ico('check'))));
 }
 
 async function pcGo(path, push = true) {
@@ -998,7 +1001,7 @@ async function pcLoad(path, { silent = false } = {}) {
     if (silent) { const have = new Set(d.entries.map(e => e.path)); for (const p of [...S.sel]) if (!have.has(p)) S.sel.delete(p); }
   } catch (e) {
     if (seq !== pc.seq) return;
-    if (!silent) { pc.list = null; pc.error = e.status === 403 ? 'El PC no deja abrir esa carpeta.' : e.message; }
+    if (!silent) { pc.list = null; pc.error = e.status === 403 ? t("phone.deniedFolder") : e.message; }
     else if (e.status !== 0) pc.error = e.message;
   }
   pc.loading = false;
@@ -1022,17 +1025,17 @@ function renderActionBar() {
   if (!show) { bar.replaceChildren(); return; }
   const one = files.length === 1 ? files[0] : null;
   bar.replaceChildren(h('div', { class: 'actionbar-in' },
-    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Quitar la selección', onclick: clearSel }, ico('x')),
-    h('div', { class: 'count', 'aria-label': plural(files.length, 'archivo seleccionado', 'archivos seleccionados') }, files.length),
-    one && viewKind(one) ? h('button', { class: 'abtn', type: 'button', onclick: () => openFileSheet(one, { view: true }) }, 'Ver') : null,
-    h('button', { class: 'abtn', type: 'button', onclick: () => saveFiles(files) }, 'Bajar'),
-    h('button', { class: 'abtn main', type: 'button', onclick: convertSelection }, 'Convertir')));
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': t("clearSelection"), onclick: clearSel }, ico('x')),
+    h('div', { class: 'count', 'aria-label': plural("phone.selected", files.length) }, files.length),
+    one && viewKind(one) ? h('button', { class: 'abtn', type: 'button', onclick: () => openFileSheet(one, { view: true }) }, t("view")) : null,
+    h('button', { class: 'abtn', type: 'button', onclick: () => saveFiles(files) }, t("download.short")),
+    h('button', { class: 'abtn main', type: 'button', onclick: convertSelection }, t("convert"))));
 }
 
 async function convertSelection() {
   const files = selEntries();
   if (!files.length) return;
-  if (!S.catalog) { toast('Todavía no tengo el catálogo del PC.', 'err'); return; }
+  if (!S.catalog) { toast(t("phone.catalogMissing"), 'err'); return; }
   if (!(await guardCloud(files))) return;
   openConvert(groupFiles(files), { dest: 'same', onLaunched: jobs => { clearSel(); afterLaunch(jobs, false); } });
 }
@@ -1043,9 +1046,9 @@ let jobsHead, jobsList, jobsEmpty;
 
 function buildJobs() {
   const pane = $('#tab-jobs');
-  jobsHead = h('div', { class: 'sec-head' }, h('h2', {}, 'Trabajos'), h('button', { class: 'link', type: 'button', onclick: clearFinished, id: 'clean' }, 'Limpiar'));
+  jobsHead = h('div', { class: 'sec-head' }, h('h2', {}, t("jobs")), h('button', { class: 'link', type: 'button', onclick: clearFinished, id: 'clean' }, t("phone.clearJobs")));
   jobsList = h('div', { class: 'list', id: 'jobs-list' });
-  jobsEmpty = h('div', { class: 'empty' }, h('b', {}, 'Todavía no hay trabajos.'), h('br'), 'Lanza una conversión desde Convertir o desde PC y aquí ves cómo va.');
+  jobsEmpty = h('div', { class: 'empty' }, h('b', {}, t("phone.noJobs")), h('br'), t("phone.noJobsHelp"));
   pane.append(jobsHead, jobsList, jobsEmpty);
   jobsList.addEventListener('click', ev => {
     const more = ev.target.closest('[data-more]');
@@ -1070,11 +1073,11 @@ function clearFinished() {
 const isRunning = j => j.status === 'queued' || j.status === 'running';
 
 function stateText(j) {
-  if (j.status === 'queued') return 'En cola';
-  if (j.status === 'running') return j.message || (j.progress != null ? Math.round(clamp01(j.progress) * 100) + ' %' : 'Trabajando…');
-  if (j.status === 'done') return 'Listo' + (j.finished ? ' · ' + ago(j.finished) : '');
-  if (j.status === 'cancelled') return 'Cancelado';
-  return 'Ha fallado';
+  if (j.status === 'queued') return t("queued");
+  if (j.status === 'running') return j.message || (j.progress != null ? Math.round(clamp01(j.progress) * 100) + ' %' : t("working"));
+  if (j.status === 'done') return t("done") + (j.finished ? ' · ' + ago(j.finished) : '');
+  if (j.status === 'cancelled') return t("cancelled");
+  return t("failed");
 }
 
 function jobCard(j) {
@@ -1088,16 +1091,16 @@ function jobCard(j) {
     h('div', { class: 'job-top' },
       h('span', { class: 'tag ' + cls, style: `--p:${p ?? 0}` }, h('span', {}, j.label || j.op)),
       h('span', { class: 'state mono ' + (j.status === 'done' ? 'ok' : j.status === 'error' ? 'err' : '') }, stateText(j)),
-      isRunning(j) ? h('button', { class: 'round quiet', type: 'button', 'aria-label': 'Cancelar', 'data-cancel': j.id }, ico('x')) : null),
-    names.length ? h('div', { class: 'job-in' }, (names.length > 2 ? `${names.slice(0, 2).join(', ')} y ${names.length - 2} más` : names.join(', ')) + (j.created ? ' · ' + ago(j.created) : '')) : null,
+      isRunning(j) ? h('button', { class: 'round quiet', type: 'button', 'aria-label': t("cancel"), 'data-cancel': j.id }, ico('x')) : null),
+    names.length ? h('div', { class: 'job-in' }, (names.length > 2 ? t("activity.moreInputs", { first: names.slice(0, 2).join(', '), more: names.length - 2 }) : names.join(', ')) + (j.created ? ' · ' + ago(j.created) : '')) : null,
     j.status === 'error' && j.error ? h('div', { class: 'job-err' }, j.error) : null,
-    j.status === 'done' && (j.outputs || []).length && !outs.length ? h('div', { class: 'job-in' }, 'Resultados borrados.') : null,
+    j.status === 'done' && (j.outputs || []).length && !outs.length ? h('div', { class: 'job-in' }, t("phone.deletedOutputs")) : null,
     outs.length ? h('div', { class: 'outs' },
       shown.map(o => h('div', { class: 'row tap', role: 'button', tabindex: '0', 'data-job': j.id, 'data-k': o.path },
         thumbEl(o),
         h('div', { class: 'body' }, h('div', { class: 'title' }, o.name), h('div', { class: 'sub' }, entryMeta(o))),
         saveButton(o))),
-      showAll ? null : h('button', { class: 'outs-more', type: 'button', 'data-more': j.id }, `Ver los ${outs.length} resultados`)) : null,
+      showAll ? null : h('button', { class: 'outs-more', type: 'button', 'data-more': j.id }, t("phone.moreOutputs", { count: outs.length }))) : null,
     isRunning(j) ? h('div', { class: 'bar-line' }, h('i', { style: `transform:scaleX(${p ?? 0})` })) : null);
 }
 
@@ -1122,9 +1125,9 @@ function renderJobs() {
 
 function updateBadge() {
   const n = S.jobs.filter(isRunning).length;
-  const t = $('#t-jobs');
-  const old = t.querySelector('.n'); if (old) old.remove();
-  if (n) t.append(h('span', { class: 'n', 'aria-label': plural(n, 'trabajo en marcha', 'trabajos en marcha') }, n));
+  const tab = $('#t-jobs');
+  const old = tab.querySelector('.n'); if (old) old.remove();
+  if (n) tab.append(h('span', { class: 'n', 'aria-label': plural("phone.jobsRunning", n) }, n));
 }
 
 // ============================================================ sondeo
@@ -1133,8 +1136,8 @@ function setConn(state) {
   S.conn = state;
   const c = $('#conn');
   c.className = 'conn ' + state;
-  $('#conn-t').textContent = state === 'off' ? 'Sin conexión' : (S.info && S.info.pc) || 'PC';
-  c.title = state === 'off' ? 'No llego al PC' : state === 'ok' ? 'Conectado al PC' : 'Conectando…';
+  $('#conn-t').textContent = state === 'off' ? t("offline") : (S.info && S.info.pc) || 'PC';
+  c.title = state === 'off' ? t("phone.unreachable") : state === 'ok' ? t("phone.connected") : t("connecting");
 }
 
 async function poll() {
@@ -1165,9 +1168,9 @@ function jobEvents(list, first) {
     const recent = nowS() - (j.created || 0) < 180;
     if (!prev && !recent) continue;
     if (j.status === 'done') {
-      toast(`Listo: ${j.label || j.op}`, 'ok', 5000, S.tab === 'jobs' ? null : { label: 'Ver', fn: () => setTab('jobs') });
+      toast(t("phone.finishedNotice", { job: j.label || j.op }), 'ok', 5000, S.tab === 'jobs' ? null : { label: t("view"), fn: () => setTab('jobs') });
       pcRefresh();
-    } else if (j.status === 'error') toast(j.error || `Ha fallado: ${j.label || j.op}`, 'err', 6500);
+    } else if (j.status === 'error') toast(j.error || t("phone.failedNotice", { job: j.label || j.op }), 'err', 6500);
   }
 }
 
@@ -1188,9 +1191,9 @@ function openMenu() {
   if ($('.menu')) return closeMenu();
   const dev = S.info && S.info.device;
   const menu = h('div', { class: 'menu', role: 'menu' },
-    h('div', { class: 'who' }, h('b', {}, dev ? dev.name : 'Este móvil'), h('span', {}, [S.info && S.info.pc, S.info && S.info.version && 'Navaja ' + S.info.version, S.info && S.info.licensed === false && 'sin licencia'].filter(Boolean).join(' · '))),
-    !standalone() ? h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); installHelp(); } }, ico('plus'), 'Añadir a la pantalla de inicio') : null,
-    h('button', { type: 'button', role: 'menuitem', class: 'danger', onclick: () => { closeMenu(); unlink(); } }, ico('logout'), 'Desvincular este móvil'));
+    h('div', { class: 'who' }, h('b', {}, dev ? dev.name : t("phone.thisPhone")), h('span', {}, [S.info && S.info.pc, S.info && S.info.version && 'Navaja ' + S.info.version, S.info && S.info.licensed === false && t("license.unlicensed")].filter(Boolean).join(' · '))),
+    !standalone() ? h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); installHelp(); } }, ico('plus'), t("phone.install")) : null,
+    h('button', { type: 'button', role: 'menuitem', class: 'danger', onclick: () => { closeMenu(); unlink(); } }, ico('logout'), t("phone.unpair")));
   const scrim = h('div', { class: 'menu-scrim', onclick: closeMenu });
   document.body.append(scrim, menu);
   btn.setAttribute('aria-expanded', 'true');
@@ -1201,16 +1204,16 @@ function closeMenu() {
 }
 async function installHelp() {
   if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; return; }
-  const s = openSheet({ label: 'Añadir a la pantalla de inicio' });
+  const s = openSheet({ label: t("phone.install") });
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  s.body.append(h('h3', {}, 'Añadir a la pantalla de inicio'),
+  s.body.append(h('h3', {}, t("phone.install")),
     h('p', { class: 'sub-t' }, ios
-      ? 'En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Se abre sin barras del navegador, como una app.'
-      : 'En el menú del navegador (los tres puntos), elige «Instalar app» o «Añadir a pantalla de inicio».'));
-  s.foot.append(h('button', { class: 'btn main', type: 'button', onclick: () => s.close() }, 'Entendido'));
+      ? t("phone.installSafari")
+      : t("phone.installBrowser")));
+  s.foot.append(h('button', { class: 'btn main', type: 'button', onclick: () => s.close() }, t("understood")));
 }
 async function unlink() {
-  const ok = await confirmSheet({ title: 'Desvincular este móvil', text: 'Este móvil dejará de tener acceso a Navaja. Para volver, tendrás que vincularlo otra vez desde el PC.', ok: 'Desvincular', danger: true });
+  const ok = await confirmSheet({ title: t("phone.unpair"), text: t("phone.unpairConfirm"), ok: t("unpair"), danger: true });
   if (!ok) return;
   try { await api('/api/logout', { method: 'POST' }); } catch (e) { if (e.status === 0) { toast(e.message, 'err'); return; } }
   session.set('nv-pair-redirect', 0); leaving = false;
@@ -1218,7 +1221,7 @@ async function unlink() {
 }
 
 // ============================================================ pestañas
-const TABS = { convert: ['Convertir', 'swap'], pc: ['PC', 'monitor'], jobs: ['Actividad', 'pulse'] };
+const TABS = { convert: [t("convert"), 'swap'], pc: ['PC', 'monitor'], jobs: [t("activity"), 'pulse'] };
 const scrolls = {};
 function setTab(name) {
   if (!TABS[name]) name = 'convert';
@@ -1268,7 +1271,7 @@ function boot() {
   loadInfo().then(() => setConn(S.conn));
   loadCatalog(); loadPlaces(); poll();
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { type: 'module' }).catch(() => {});
 }
 boot();
 

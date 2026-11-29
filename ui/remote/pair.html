@@ -15,116 +15,31 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/app.css">
-<title>Vincular · Navaja</title>
+<title data-i18n="phone.pairTitle"></title>
 </head>
 <body class="pair">
 <main class="pair-box" id="box">
   <img class="mark big" src="/icon-192.png" alt="">
-  <h1>Vincular este móvil</h1>
+  <h1 data-i18n="phone.pairThis"></h1>
 
   <div id="auto" hidden>
-    <p class="meta">Vinculando con el PC…</p>
-    <div class="spin-lg" role="status" aria-label="Vinculando"></div>
+    <p class="meta" data-i18n="phone.pairingWithPc"></p>
+    <div class="spin-lg" role="status" data-i18n-aria-label="phone.pairing"></div>
   </div>
 
   <form id="manual" autocomplete="off">
-    <p class="meta lead">En el PC, abre Navaja y pulsa «Vincular un móvil». Escribe aquí el código de 6 cifras.</p>
-    <label class="eyebrow" for="name">Nombre de este móvil</label>
+    <p class="meta lead" data-i18n="phone.enterCode"></p>
+    <label class="eyebrow" for="name" data-i18n="phone.deviceName"></label>
     <div class="field">
       <input id="name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
     </div>
-    <label class="eyebrow" for="code">Código</label>
+    <label class="eyebrow" for="code" data-i18n="code"></label>
     <div class="pin" id="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <input id="code" class="pin-in" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Código de 6 cifras" autofocus>
+    <input id="code" class="pin-in" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" data-i18n-aria-label="phone.sixDigits" autofocus>
     <p class="note" id="err" role="alert"></p>
   </form>
 </main>
 
-<script>
-(() => {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const code = $('code'), cells = [...document.querySelectorAll('#cells i')], err = $('err'), name = $('name');
-  let busy = false;
-
-  // ---- nombre propuesto a partir del navegador ----
-  function guessName() {
-    const ua = navigator.userAgent || '';
-    if (/iPhone/.test(ua)) return 'iPhone';
-    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
-    if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android' : 'Tablet Android';
-    if (/Windows/.test(ua)) return 'Windows';
-    if (/Macintosh/.test(ua)) return 'Mac';
-    if (/Linux/.test(ua)) return 'Linux';
-    return 'Móvil';
-  }
-  name.value = guessName();
-  // En Android el modelo solo llega por esta vía (y no siempre).
-  try {
-    if (/Android/.test(navigator.userAgent) && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      navigator.userAgentData.getHighEntropyValues(['model']).then(v => {
-        if (v && v.model && name.value === guessName()) name.value = 'Android ' + v.model;
-      }).catch(() => {});
-    }
-  } catch (e) { /* sin modelo, se queda «Android» */ }
-
-  function paint() {
-    cells.forEach((c, i) => { c.textContent = code.value[i] || ''; c.classList.toggle('on', i === code.value.length && !busy); });
-  }
-  function setErr(t) { err.textContent = t || ''; }
-  function shake() {
-    const c = $('cells'); c.classList.add('shake');
-    setTimeout(() => { c.classList.remove('shake'); code.value = ''; paint(); if (!busy) code.focus(); }, 450);
-  }
-
-  async function pair(body, fromQr) {
-    if (busy) return;
-    busy = true; setErr('');
-    const n = name.value.trim();
-    if (n) body.name = n;
-    let r = null;
-    try {
-      r = await fetch('/api/pair', {
-        method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'X-Navaja': '1' }, body: JSON.stringify(body),
-      });
-    } catch (e) { r = null; }
-    if (r && r.ok) {
-      try { sessionStorage.removeItem('nv-pair-redirect'); } catch (e) { /* da igual */ }
-      location.replace('/');
-      return;
-    }
-    const d = r ? await r.json().catch(() => ({})) : {};
-    busy = false;
-    $('auto').hidden = true; $('manual').hidden = false;
-    if (!r) setErr('No llego al PC. Mira que esté encendido y que Tailscale esté activo.');
-    else if (r.status === 429) setErr(d.error || 'Demasiados intentos. Espera unos minutos.');
-    else setErr(fromQr ? 'El QR ya no vale. Pulsa «Vincular un móvil» otra vez en el PC o escribe el código.' : (d.error || 'Código incorrecto o caducado'));
-    if (!fromQr) shake(); else { code.value = ''; paint(); }
-  }
-
-  code.addEventListener('input', () => {
-    code.value = code.value.replace(/\D/g, '').slice(0, 6); paint(); setErr('');
-    if (code.value.length === 6) pair({ code: code.value }, false);
-  });
-  // las casillas solo pintan; el campo real es #code
-  document.getElementById('cells').addEventListener('click', () => code.focus());
-  document.getElementById('manual').addEventListener('submit', e => e.preventDefault());
-
-  // ---- arranque: ¿viene de escanear el QR? ----
-  const m = /(?:^#|&)pair=([^&]+)/.exec(location.hash);
-  if (m) {
-    const token = decodeURIComponent(m[1]);
-    history.replaceState(null, '', location.pathname + location.search); // el token no se queda en el historial
-    $('manual').hidden = true; $('auto').hidden = false;
-    pair({ token }, true);
-  } else {
-    paint();
-  }
-
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-  paint();
-})();
-</script>
+<script type="module" src="/pair.js"></script>
 </body>
 </html>

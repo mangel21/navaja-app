@@ -128,6 +128,10 @@ Trabajo:
 `/icon-192.png`, `/icon-512.png`, `/fonts/*.woff2` (las de `ui/fonts`). Archivos de la interfaz en `ui/remote/`:
 `index.html`, `pair.html`, `app.js`, `app.css`, `sw.js`, `manifest.webmanifest`.
 
+La web usa el idioma principal del navegador (español si empieza por `es`, inglés en los demás casos). Envía
+`Accept-Language` en las peticiones de API para recibir el catálogo, el progreso y los errores en el mismo idioma.
+Los identificadores de operaciones y opciones conservan sus valores. Las peticiones sin cabecera reciben español.
+
 ## Defensas (resumen)
 
 - Enlaces firmados que caducan a las 12 h; quitar un móvil cambia la clave y cancela sus trabajos en marcha.

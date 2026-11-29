@@ -120,6 +120,23 @@ class RemoteTest(unittest.TestCase):
         self.assertNotIn(p["token"], json.dumps(stored))
         self.assertEqual(len(stored["devices"]), 1)
 
+    def test_language_applies_per_request(self) -> None:
+        self.pair()
+        for accept, label, error in (
+            ("en-GB", "Image", "Select at least one file."),
+            ("es-ES", "Imagen", "No has elegido ningún archivo."),
+        ):
+            headers = {"Accept-Language": accept}
+            res, body = self.req("GET", "/api/catalog", headers=headers)
+            self.assertEqual(res.status, 200)
+            self.assertEqual(json.loads(body)["kinds"]["image"]["label"], label)
+            res, body = self.req("POST", "/api/jobs", {}, headers=headers)
+            self.assertEqual(res.status, 400)
+            self.assertEqual(json.loads(body)["error"], error)
+        res, body = self.req("GET", "/i18n/en.json")
+        self.assertEqual(res.status, 200)
+        self.assertEqual(json.loads(body)["convert"], "Convert")
+
     def test_rate_limit(self) -> None:
         code = self.r.pair_start()["code"]
         for _ in range(remote.MAX_FAILS):

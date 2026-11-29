@@ -7,9 +7,9 @@ de formato y comprimir fotos (también las HEIC del iPhone), vídeo, audio, docu
 ordenar, dividir, girar, comprimir o proteger PDF. Todo se procesa en tu ordenador, sin límites de tamaño. También se
 puede usar desde el móvil, conectándose al PC por Tailscale. Qué entra y qué no, y por qué: [docs/PRODUCTO.md](docs/PRODUCTO.md).
 
-*English: Navaja is a local file converter, PDF editor and media viewer for Windows. Nothing is uploaded: every
-conversion runs on your PC, and you can drive it from your phone over Tailscale. The interface is in Spanish for
-now; English is next on the list.*
+*English: Navaja is a local file converter and PDF editor for Windows. Nothing is uploaded: every
+conversion runs on your PC, and you can drive it from your phone over Tailscale. The desktop app follows Windows by
+default and lets you choose Spanish or English in Settings → Appearance. The phone app follows your browser language.*
 
 - Web: https://navajaapp.com · Guía del móvil: https://navajaapp.com/movil.html
 - Descargas: [GitHub Releases](https://github.com/mangel21/navaja-app/releases/latest)
@@ -60,10 +60,12 @@ navaja-cli convertir clip.mov -a mp4 -o C:/salida --opt height=720
 navaja-cli op pdf.merge a.pdf b.pdf -o C:/salida
 navaja-cli op pdf.compress informe.pdf --opt level=fuerte
 navaja-cli info archivo.pdf
+navaja-cli --lang en formatos image               # catálogo en inglés
 ```
 
 `--json` da una salida legible por otros programas. Código de salida: 0 si todo fue bien, 1 si algún archivo falló
 y 2 si la orden estaba mal escrita. Desde el código fuente: `python cli.py …`.
+La CLI usa español por defecto. `--lang en` o `NAVAJA_LANG=en` cambian el idioma de los mensajes sin renombrar las órdenes.
 
 ## Compilar desde el código
 

@@ -22,12 +22,12 @@
   <div class="top-in">
     <div class="brand"><img class="mark" src="/icon-192.png" alt=""><span>Navaja</span></div>
     <div class="conn wait" id="conn" role="status"><i></i><span id="conn-t">PC</span></div>
-    <button class="icon-btn" id="menu-btn" type="button" aria-label="Menú" aria-haspopup="true" aria-expanded="false"></button>
+    <button class="icon-btn" id="menu-btn" type="button" data-i18n-aria-label="menu" aria-haspopup="true" aria-expanded="false"></button>
   </div>
 </header>
 
 <main id="main">
-  <noscript><p class="empty">Navaja necesita JavaScript para funcionar.</p></noscript>
+  <noscript><p class="empty">Navaja requires JavaScript. · Navaja necesita JavaScript.</p></noscript>
   <section class="pane" id="tab-convert" role="tabpanel" aria-labelledby="t-convert"></section>
   <section class="pane" id="tab-pc" role="tabpanel" aria-labelledby="t-pc" hidden></section>
   <section class="pane" id="tab-jobs" role="tabpanel" aria-labelledby="t-jobs" hidden></section>
@@ -38,7 +38,7 @@
 <div class="actionbar" id="actionbar" hidden></div>
 
 <nav class="tabbar" id="tabbar">
-  <div class="tabbar-in" role="tablist" aria-label="Secciones">
+  <div class="tabbar-in" role="tablist" data-i18n-aria-label="sections">
     <button class="tab" id="t-convert" type="button" role="tab" data-tab="convert" aria-controls="tab-convert" aria-selected="true"></button>
     <button class="tab" id="t-pc" type="button" role="tab" data-tab="pc" aria-controls="tab-pc" aria-selected="false"></button>
     <button class="tab" id="t-jobs" type="button" role="tab" data-tab="jobs" aria-controls="tab-jobs" aria-selected="false"></button>
@@ -46,6 +46,6 @@
 </nav>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script src="/app.js"></script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>
