@@ -190,13 +190,21 @@ try {
             Write-Warning 'No esta instalado el Windows App Certification Kit (appcert.exe); se omite.'
         } else {
             $report = Join-Path $OutDir "Navaja-$version$suffix-wack.xml"
-            $proc = Start-Process -FilePath $appcert -PassThru -WindowStyle Hidden `
-                -ArgumentList @('test', '-appxpackagepath', "`"$package`"", '-reportoutputpath', "`"$report`"")
-            if (-not $proc.WaitForExit($WackTimeoutMinutes * 60000)) {
-                Stop-Process -Id $proc.Id -Force  # solo el proceso lanzado aqui, por su PID
-                Write-Warning "appcert.exe no termino en $WackTimeoutMinutes minutos y se ha cerrado."
-            } else {
-                Write-Host "appcert.exe termino con codigo $($proc.ExitCode). Informe: $report"
+            try {
+                $proc = Start-Process -FilePath $appcert -PassThru -WindowStyle Hidden `
+                    -ArgumentList @('test', '-appxpackagepath', "`"$package`"", '-reportoutputpath', "`"$report`"")
+            } catch {
+                # appcert.exe pide elevacion: sin permisos de administrador no arranca.
+                Write-Warning "No se pudo lanzar appcert.exe (necesita permisos de administrador): $($_.Exception.Message)"
+                $proc = $null
+            }
+            if ($proc) {
+                if (-not $proc.WaitForExit($WackTimeoutMinutes * 60000)) {
+                    Stop-Process -Id $proc.Id -Force  # solo el proceso lanzado aqui, por su PID
+                    Write-Warning "appcert.exe no termino en $WackTimeoutMinutes minutos y se ha cerrado."
+                } else {
+                    Write-Host "appcert.exe termino con codigo $($proc.ExitCode). Informe: $report"
+                }
             }
         }
     }
