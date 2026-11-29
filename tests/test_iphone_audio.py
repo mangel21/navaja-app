@@ -1,4 +1,4 @@
-"""Regresión MOV con HEVC, AAC y una pista APAC desconocida por FFmpeg.
+"""Regresión MOV con HEVC, AAC y una pista APAC de Apple sin decodificador.
 
 Ejecutar: python -m unittest discover -s tests -p test_iphone_audio.py -v
 """
@@ -23,6 +23,13 @@ class AudioSelectionTests(unittest.TestCase):
         ]}
         self.assertEqual(media.audio_mapping(info, first=True), ["-map", "0:2"])
 
+    def test_apple_apac_is_filtered_when_ffprobe_names_it(self):
+        info = {"streams": [
+            {"index": 1, "codec_type": "audio", "codec_tag_string": "apac", "codec_name": "apple_apac"},
+            {"index": 2, "codec_type": "audio", "codec_name": "aac"},
+        ]}
+        self.assertEqual(media.audio_mapping(info), ["-map", "0:2"])
+
     def test_preserves_multiple_known_tracks(self):
         info = {"streams": [
             {"index": 1, "codec_type": "audio", "codec_name": "aac"},
@@ -35,7 +42,7 @@ class AudioSelectionTests(unittest.TestCase):
         self.assertEqual(media.audio_mapping({"streams": []}), ["-an"])
 
     def test_does_not_silently_drop_all_audio(self):
-        for codec in (None, "", "none", "unknown"):
+        for codec in (None, "", "none", "unknown", "apple_apac"):
             with self.subTest(codec=codec), self.assertRaises(JobError):
                 media.audio_mapping({"streams": [{"index": 1, "codec_type": "audio", "codec_name": codec}]})
 
@@ -58,7 +65,7 @@ class IphoneConversionTests(unittest.TestCase):
         subprocess.run(cmd, check=True, capture_output=True, timeout=30, creationflags=NO_WINDOW)
         data = original.read_bytes()
         # Cambia solo la etiqueta de una entrada de audio del MOV; conserva las
-        # tablas, paquetes y tamaños. Reproduce codec_name ausente en FFprobe.
+        # tablas, paquetes y tamaños. FFprobe recientes nombran la pista apple_apac.
         def audio_entries(start, end):
             offsets = []
             while start + 8 <= end:
@@ -89,7 +96,7 @@ class IphoneConversionTests(unittest.TestCase):
             audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
             assert sum(s.get("codec_name") == "aac" for s in audio) == 1
             assert sum(s.get("codec_tag_string") == "apac" for s in audio) == 1
-            assert any(not s.get("codec_name") for s in audio)
+            assert any(s.get("codec_name") in (None, "apple_apac") for s in audio)
             assert media.stream(info, "video")["codec_name"] == "hevc"
             cls.sources.append(path)
 

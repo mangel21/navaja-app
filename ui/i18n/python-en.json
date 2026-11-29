@@ -120,7 +120,7 @@
   "Extrayendo texto": "Extracting text",
   "Extraíble": "Removable drive",
   "FFmpeg ha fallado: {detail}": "FFmpeg failed: {detail}",
-  "FFmpeg no reconoce el códec de las pistas de audio de este archivo. No se ha convertido para evitar perder el sonido.": "FFmpeg doesn’t recognize the audio codec. Conversion stopped to avoid losing the audio.",
+  "FFmpeg no puede decodificar las pistas de audio de este archivo. No se ha convertido para evitar perder el sonido.": "FFmpeg can’t decode the audio tracks. Conversion stopped to avoid losing the audio.",
   "FFmpeg no reconoce este archivo como vídeo o audio.": "FFmpeg doesn’t recognize this file as video or audio.",
   "FFmpeg tarda demasiado en leer este archivo (¿está en la red o solo en la nube?).": "FFmpeg took too long to read this file. Is it on a network drive or only in the cloud?",
   "FORMATO": "FORMAT",

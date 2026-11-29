@@ -52,15 +52,15 @@ def stream(info: dict, kind: str) -> dict | None:
 
 
 def audio_streams(info: dict) -> list[dict]:
-    """Descarta pistas sin códec reconocido, como el audio espacial APAC del iPhone.
+    """Descarta pistas desconocidas y el APAC de Apple, que FFmpeg identifica pero no decodifica.
 
     Estos MOV también incluyen una pista AAC estéreo. No basta con elegir a:0:
     la pista desconocida puede estar antes de la compatible.
     """
     tracks = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
-    usable = [s for s in tracks if s.get("codec_name") not in (None, "", "none", "unknown")]
+    usable = [s for s in tracks if s.get("codec_name") not in (None, "", "none", "unknown", "apple_apac")]
     if tracks and not usable:
-        raise JobError(msg("FFmpeg no reconoce el códec de las pistas de audio de este archivo. No se ha convertido para evitar perder el sonido."))
+        raise JobError(msg("FFmpeg no puede decodificar las pistas de audio de este archivo. No se ha convertido para evitar perder el sonido."))
     return usable
 
 
