@@ -55,6 +55,14 @@ gh release create ffmpeg-tas-9.0.2 --repo mangel21/navaja-app --target main --ti
 
 Para usar la copia privada desde CI, configura `NAVAJA_FFMPEG_MIRROR_TAG=ffmpeg-tas-9.0.2` en las variables de Actions. El workflow descarga ambos archivos con el token del repositorio. En local puedes llenar la misma caché con `gh release download ffmpeg-tas-9.0.2 --repo mangel21/navaja-app --dir "$dir"`. Para réplicas accesibles por URL directa, usa `NAVAJA_FFMPEG_BINARY_MIRROR` y `NAVAJA_FFMPEG_SOURCE_MIRROR`. `packaging/fetch_tools.ps1` también admite `-MirrorUrl`. Todas las copias se verifican contra los SHA-256 del lock.
 
+**Riesgo a vigilar.** TAS-FFMPEG lo mantiene una sola persona. Se eligió porque es la única compilación revisada que
+cumple las tres condiciones a la vez: NVENC con drivers de NVIDIA anteriores al 570 (muchos portátiles), libx264 y fuentes
+correspondientes publicadas. El SHA-256 de cada archivo está fijado en el lock, así que un cambio del proveedor no entra
+sin que se note. Aun así, para un producto de pago lo mejor a medio plazo es **una compilación propia y reproducible en
+GitHub Actions** (por ejemplo, los scripts de BtbN fijados a `nv-codec-headers` 12.1). Hazla cuando el repositorio esté
+en GitHub. Tras cualquier cambio de FFmpeg, comprueba NVENC en un portátil con un driver anterior al 570 y pasa las
+pruebas de audio antes de compilar.
+
 ## 3. Firma de código
 
 La firma está preparada con SignPath Foundation. El programa de código abierto usa un certificado de la fundación y requiere su aprobación. Microsoft ofrece [Artifact Signing, antes Trusted Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart), con certificado Public Trust para organizaciones de la UE. Para particulares, Microsoft limita ese certificado a Estados Unidos y Canadá.
