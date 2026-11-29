@@ -1,6 +1,7 @@
 name: Empaquetar Navaja
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
@@ -19,14 +20,14 @@ jobs:
           python-version: '3.13.5'
           architecture: x64
 
-      - name: Comprobar versión de la etiqueta
+      - name: Leer la versión de Navaja
         shell: pwsh
         run: |
           $version = python -c "from navaja.brand import VERSION; print(VERSION)"
           if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$') {
             throw 'No se pudo leer la versión de Navaja.'
           }
-          if ($env:GITHUB_REF_NAME -ne "v$version") {
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "La etiqueta $env:GITHUB_REF_NAME no coincide con v$version."
           }
           "NAVAJA_VERSION=$version" >> $env:GITHUB_ENV
@@ -160,6 +161,7 @@ jobs:
           python packaging/ffmpeg_sources.py --version $env:NAVAJA_VERSION --cache $dir --output "$dir/artifacts" --ffmpeg "$dir/dist/Navaja/tools/ffmpeg.exe"
 
       - name: Adjuntar archivos a un borrador
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
