@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://navajaapp.com/sitemap.xml
+Sitemap: https://mangel21.github.io/navaja-app/sitemap.xml

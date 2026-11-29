@@ -1,36 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://navajaapp.com/</loc>
+    <loc>https://mangel21.github.io/navaja-app/</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/movil.html</loc>
+    <loc>https://mangel21.github.io/navaja-app/movil.html</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/privacidad.html</loc>
+    <loc>https://mangel21.github.io/navaja-app/privacidad.html</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/terminos.html</loc>
+    <loc>https://mangel21.github.io/navaja-app/licencias.html</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/aviso-legal.html</loc>
+    <loc>https://mangel21.github.io/navaja-app/en/</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/licencias.html</loc>
+    <loc>https://mangel21.github.io/navaja-app/en/mobile.html</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/en/</loc>
+    <loc>https://mangel21.github.io/navaja-app/en/privacy.html</loc>
   </url>
   <url>
-    <loc>https://navajaapp.com/en/mobile.html</loc>
-  </url>
-  <url>
-    <loc>https://navajaapp.com/en/privacy.html</loc>
-  </url>
-  <url>
-    <loc>https://navajaapp.com/en/terms.html</loc>
-  </url>
-  <url>
-    <loc>https://navajaapp.com/en/licenses.html</loc>
+    <loc>https://mangel21.github.io/navaja-app/en/licenses.html</loc>
   </url>
 </urlset>
