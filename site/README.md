@@ -29,7 +29,7 @@ Abre `http://127.0.0.1:8080/` en el navegador.
 
 Las páginas ya incluyen las etiquetas `<img>` con sus rutas y dimensiones (`width` y `height`) sobre un fondo gris neutro. En cuanto guardes cada PNG en `site/assets/shots/`, aparecerá automáticamente sin tocar el HTML.
 
-- **Capturas en inglés pendientes:** las páginas de `site/en/` reutilizan ahora mismo las capturas en español de `site/assets/shots/`. Cuando la interfaz de la app esté traducida al inglés, hay que hacer capturas en inglés (por ejemplo en `site/assets/shots/en/`) y apuntar `site/en/index.html` y `site/en/mobile.html` a ellas.
+- Capturas en inglés hechas el 29-11-2026 con la app traducida: `assets/shots/en/` (convert, pdf, mobile).
 
 | Archivo | Dimensiones (proporción) | Dónde se muestra | Qué enseñar en la captura |
 |---|---|---|---|
