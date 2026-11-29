@@ -50,7 +50,8 @@ try {
             Invoke-Checked py @('-3.13', '-m', 'venv', $venvDir)
         }
     }
-    Invoke-Checked $python @('-c', 'import sys, sysconfig; assert sys.version_info[:2] == (3, 13) and sysconfig.get_platform() == "win-amd64", "Navaja requiere Python 3.13 x64"')
+    # Comillas simples dentro: Windows PowerShell 5.1 se come las dobles al pasar argumentos a un programa.
+    Invoke-Checked $python @('-c', 'import sys, sysconfig; assert sys.version_info[:2] == (3, 13) and sysconfig.get_platform() == ''win-amd64'', ''Navaja requiere Python 3.13 x64''')
     Invoke-Checked $python @('-m', 'pip', 'install', '--disable-pip-version-check', '-r', 'requirements.txt', '-r', 'requirements-build.txt')
     Invoke-Checked $python @('-m', 'pip', 'check')
     $version = & $python -c 'from navaja.brand import VERSION; print(VERSION)'

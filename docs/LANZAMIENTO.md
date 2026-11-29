@@ -31,6 +31,17 @@ puede abrir Miguel Ángel. Orden recomendado: de arriba abajo.
 - [ ] **Dominio.** La web y la app usan `navaja.app` de forma provisional (`brand.WEBSITE`, enlaces de la guía del
       móvil en Ajustes, `site/sitemap.xml`). Compra el que prefieras y cámbialo en esos sitios.
 
+## 2 bis. FFmpeg y la GPL
+
+El instalador lleva FFmpeg 8.0.1 «Essentials» de Gyan, que es GPL. Al distribuirlo hay que ofrecer su código fuente
+**exacto**: el de FFmpeg y el de las bibliotecas que lleva dentro (x264, x265…), con sus opciones de compilación. El
+enlace al código de FFmpeg solo no basta.
+- **Recomendado (Codex):** seguir con la compilación GPL y publicar junto a cada versión un archivo con esas fuentes
+  exactas, sin coste. Si no se consiguen las de Gyan, hacer una compilación propia reproducible. Así se conserva la
+  codificación H.264 por CPU (`libx264`) para quien no tenga GPU.
+- **Alternativa:** una compilación LGPL con OpenH264. Se pierde `libx264` (peor calidad por CPU) y `libx265`; la LGPL
+  también exige publicar fuentes y avisos.
+
 ## 3. Firma de código
 
 Sin firma, Windows SmartScreen enseña «Windows protegió su PC» al abrir el instalador hasta que el programa gana
