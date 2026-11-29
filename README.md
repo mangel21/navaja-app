@@ -3,10 +3,9 @@
 Convierte, edita y abre tus archivos en Windows sin subirlos a ninguna web.
 
 Navaja junta en una sola app lo que normalmente se hace en páginas sueltas como iLovePDF o CloudConvert: cambiar
-de formato fotos (también las HEIC del iPhone), vídeo, audio, documentos, hojas de cálculo y modelos 3D; editar PDF;
-abrir archivos al momento (audio, vídeo, fotos y PDF con anotaciones y firma) y moverse por las carpetas con un
-explorador rápido. Todo se procesa en tu ordenador. También se puede usar desde el móvil, conectándose al PC por
-Tailscale.
+de formato y comprimir fotos (también las HEIC del iPhone), vídeo, audio, documentos y hojas de cálculo, y unir,
+ordenar, dividir, girar, comprimir o proteger PDF. Todo se procesa en tu ordenador, sin límites de tamaño. También se
+puede usar desde el móvil, conectándose al PC por Tailscale. Qué entra y qué no, y por qué: [docs/PRODUCTO.md](docs/PRODUCTO.md).
 
 *English: Navaja is a local file converter, PDF editor and media viewer for Windows. Nothing is uploaded: every
 conversion runs on your PC, and you can drive it from your phone over Tailscale. The interface is in Spanish for
@@ -22,10 +21,8 @@ now; English is next on the list.*
 |---|---|
 | Convertir | Arrastra archivos de cualquier tipo y elige qué hacer con cada familia: formato, calidad, recorte, compresión. Cada tanda va a su pestaña con el progreso y el tiempo que queda, y se pueden encolar más. El original no se toca nunca. |
 | PDF | Junta PDF e imágenes, ordena arrastrando, gira, quita páginas, comprime, pon o quita contraseña (AES-256) y guarda en un PDF, en uno por página o en imágenes. |
-| Abrir | Vídeo (MP4, MOV, MKV, WebM; el HEVC del iPhone, AVI o WMV se convierten al vuelo con la GPU), audio con forma de onda, visor de fotos hasta 128× con cuentagotas y lector de PDF con pestañas, búsqueda, resaltado, comentarios y firma guardados dentro del PDF. Cualquiera sale a una ventanita aparte. |
-| Archivos | Explorador rápido (20 000 archivos en 0,3 s): pestañas, vista rápida con Espacio, búsqueda en subcarpetas, cambio de nombre en lote, deshacer, ZIP, SHA-256. |
-| Actividad | Lo hecho en la sesión, con acceso a cada resultado. |
-| Ajustes | Apariencia, dónde se guardan los resultados, integración con Windows, **acceso desde el móvil**, licencia y versión. |
+| Actividad | Lo hecho en la sesión (también desde el móvil), con acceso a cada resultado. |
+| Ajustes | Apariencia, dónde se guardan los resultados, **acceso desde el móvil**, «Convertir con Navaja» en el clic derecho, licencia y versión. |
 
 Formatos: imagen (JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, PSD…), vídeo (MP4, MOV, MKV, WebM, AVI…), audio (MP3, M4A,
 FLAC, WAV, Opus…), PDF, documentos (DOCX, ODT, RTF, Markdown, HTML, EPUB, PPTX), datos (CSV, XLSX, JSON, XML) y 3D
@@ -95,8 +92,7 @@ navaja/api.py        lo que la interfaz puede pedir a Python
 navaja/remote.py     acceso desde el móvil (servidor local, vinculación, enlaces firmados)
 navaja/license.py    licencia (Lemon Squeezy)
 navaja/updates.py    aviso de versiones nuevas (GitHub Releases)
-navaja/viewer.py     Abrir: servidor local con rangos, forma de onda, carátulas, vídeo al vuelo
-navaja/files.py      explorador: listados, Papelera, portapapeles, búsqueda, ZIP, lotes
+navaja/files.py      carpetas del PC para el móvil: listados, unidades, Papelera
 ui/                  interfaz de escritorio (HTML, CSS y JS sin compilación)
 ui/remote/           web del móvil (PWA)
 packaging/           PyInstaller, Inno Setup y script de compilación

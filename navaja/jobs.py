@@ -73,6 +73,13 @@ def _key(p: Path | str) -> str:
     return os.path.normcase(os.path.abspath(str(p)))
 
 
+def leaf(name: str, fallback: str) -> str:
+    """Un nombre de archivo o carpeta, nunca una ruta: «..\\..\\x» o «C:\\x» no pueden sacar la salida de su carpeta."""
+    clean = os.path.basename(str(name).replace("/", "\\")).strip().strip(".").strip()
+    clean = "".join("_" if c in '<>:"|?*' or ord(c) < 32 else c for c in clean)
+    return clean or fallback
+
+
 def unique_path(path: Path, overwrite: bool = False) -> Path:
     """`foto.jpg` -> `foto (1).jpg` si ya existe.
 
@@ -181,7 +188,7 @@ class JobContext:
     def named_output(self, near: Path, filename: str, protect: list[Path]) -> Path:
         """Salida con el nombre que eligió el usuario (editor de PDF), en la carpeta de destino de `near`. Solo se
         cambia el nombre si coincide con uno de los originales de `protect`."""
-        path = self.dest.dir_for(near) / filename
+        path = self.dest.dir_for(near) / leaf(filename, near.stem + Path(filename).suffix)
         if any(path.resolve() == p.resolve() for p in protect):
             path = path.with_name(f"{path.stem} (navaja){path.suffix}")
             return self._claim(path, may_replace=False)
@@ -235,7 +242,7 @@ class JobContext:
 
     def output_dir(self, src: Path, name: str | None = None) -> Path:
         """Carpeta nueva para resultados múltiples (p. ej. una imagen por página)."""
-        base = self.dest.dir_for(src) / (name or src.stem)
+        base = self.dest.dir_for(src) / leaf(name or "", src.stem)
         with _reserve_lock:
             for n in itertools.count(0):
                 folder = base if n == 0 else base.with_name(f"{base.name} ({n})")

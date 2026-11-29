@@ -20,7 +20,12 @@ Miguel Ángel (`Escritorio\Navaja`) sigue aparte y no se toca.
 
 ## Qué lleva la v1
 
-- La app de escritorio actual sin descargas: Convertir, PDF, Abrir (audio, vídeo, fotos, PDF con anotaciones y firma), Archivos, Actividad y Ajustes.
+Qué entra, qué no y por qué: `docs/PRODUCTO.md`. En resumen, una app con un propósito: convertir y arreglar archivos
+sin subirlos a ninguna web.
+
+- Convertir (imagen, vídeo, audio, documentos, datos y 3D), herramientas de PDF, Actividad y Ajustes. Fuera: el
+  explorador, los visores y el lector de PDF, las ventanas aparte, «Abrir con» y las descargas, que siguen en la
+  Navaja personal.
 - **Acceso desde el móvil** (`navaja/remote.py`, `ui/remote/`): subir fotos, vídeos o PDF del móvil y convertirlos en el PC; explorar las carpetas del PC, convertir lo que haya allí y bajar el resultado al móvil; ver el progreso y cancelar. Contrato en `docs/REMOTE_API.md`.
 - **Licencia** (`navaja/license.py`): activar, comprobar y liberar la clave de Lemon Squeezy desde Ajustes.
 - **Actualizaciones** (`navaja/updates.py`): aviso cuando hay una versión nueva en GitHub Releases (desactivable).

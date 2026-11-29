@@ -43,6 +43,7 @@ UI = brand.ROOT / "ui" / "remote"
 FONTS = brand.ROOT / "ui" / "fonts"
 COOKIE = "nv_s"
 PAIR_TTL = 600  # s que valen el código y el QR
+LINK_TTL = 12 * 3600  # s que vale un enlace firmado a un archivo (como mínimo)
 MAX_FAILS = 10  # intentos de vincular fallidos en 10 min (en total, no por IP: detrás de Tailscale todos son 127.0.0.1)
 UPLOAD_MAX = 4 << 30
 KEEP_DAYS = 7  # lo que llega del móvil y lo preparado para él va a la Papelera pasado este tiempo
@@ -316,6 +317,8 @@ class Remote:
         with self._lock:
             self._pair = {"code": f"{secrets.randbelow(10**6):06d}", "token": secrets.token_urlsafe(24),
                           "expires": time.time() + PAIR_TTL}
+            # Los fallos cuentan por código: otro dispositivo de la red no puede dejar bloqueado el siguiente.
+            self._fails = []
             return dict(self._pair)
 
     def pair_cancel(self) -> None:
@@ -370,8 +373,10 @@ class Remote:
         return None
 
     def revoke(self, did: str) -> None:
+        """Quita un dispositivo. Cambia también la clave de los enlaces: los que tuviera ese móvil dejan de valer."""
         with self._lock:
             if self.devices.pop(did, None) is not None:
+                self.key = secrets.token_bytes(32)
                 self._save()
 
     # Carpetas
@@ -441,12 +446,25 @@ class Remote:
                         pass
             time.sleep(60)
 
-    # Enlaces firmados
-    def sign(self, path: str) -> str:
-        return hmac.new(self.key, _norm(path).encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    # Enlaces firmados: valen sin sesión (el visor de iOS pide los archivos sin cookie), así que caducan (LINK_TTL) y
+    # quitar un móvil cambia la clave, con lo que dejan de valer todos los que se dieron antes.
+    def sign(self, path: str, exp: int) -> str:
+        return hmac.new(self.key, f"{_norm(path)}|{exp}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+    def signed(self, path: str) -> str:
+        """`p=…&e=…&k=…` para un archivo. La caducidad se redondea a la hora: el enlace no cambia en cada listado."""
+        exp = (int(time.time()) // 3600 + 1) * 3600 + LINK_TTL
+        return f"p={quote(path)}&e={exp}&k={self.sign(path, exp)}"
+
+    def check_link(self, path: str, exp: str, sig: str) -> bool:
+        try:
+            when = int(exp)
+        except ValueError:
+            return False
+        return when >= time.time() and hmac.compare_digest(sig, self.sign(path, when)) and self.allowed(path)
 
     def file_url(self, path: str, download: bool = False) -> str:
-        return f"/f?p={quote(path)}&k={self.sign(path)}" + ("&dl=1" if download else "")
+        return f"/f?{self.signed(path)}" + ("&dl=1" if download else "")
 
     def entry(self, path: str) -> dict[str, Any]:
         """Un archivo como lo ve el móvil (resultados de trabajos y subidas)."""
@@ -470,7 +488,7 @@ class Remote:
         e["url"] = self.file_url(e["path"])
         e["dl"] = self.file_url(e["path"], True)
         if e["kind"] in THUMB_KINDS and not e["cloud"]:
-            e["thumb"] = f"/thumb?p={quote(e['path'])}&k={self.sign(e['path'])}"
+            e["thumb"] = f"/thumb?{self.signed(e['path'])}"
 
     def listing(self, path: str) -> tuple[int, dict[str, Any]]:
         if not self.allowed(path):
@@ -681,13 +699,13 @@ def _handler(remote: Remote):
                 return self.static(extra_path)
             if path == "/f":
                 p = unquote(arg("p"))
-                if not hmac.compare_digest(arg("k"), remote.sign(p)) or not remote.allowed(p):
-                    return self.send(403, "Enlace no válido")
+                if not remote.check_link(p, arg("e"), arg("k")):
+                    return self.send(403, "Enlace no válido o caducado")
                 return self.serve_file(Path(p), "dl" in q)
             if path == "/thumb":
                 p = unquote(arg("p"))
-                if not hmac.compare_digest(arg("k"), remote.sign(p)) or not remote.allowed(p):
-                    return self.send(403, "Enlace no válido")
+                if not remote.check_link(p, arg("e"), arg("k")):
+                    return self.send(403, "Enlace no válido o caducado")
                 try:
                     size = int(arg("s", "160"))
                 except ValueError:

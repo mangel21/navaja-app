@@ -8,35 +8,40 @@ web
 
 ## Stack
 
-Delegated: Python 3.13 + pywebview 6 (WebView2) for a native Windows window; UI in plain HTML/CSS/JS ES modules with no build step. Chosen because every engine (PyMuPDF, yt-dlp, trimesh, Pillow) is Python, pywebview gives real file paths on drag and drop, and Tauri would have required installing Rust and the MSVC toolchain.
+Python 3.13 + pywebview 6 (WebView2) for a native Windows window; UI in plain HTML/CSS/JS ES modules with no build
+step. Phone access is a PWA (`ui/remote/`) served by the desktop app on 127.0.0.1 and published inside the user's
+Tailscale network with `tailscale serve`. Packaged with PyInstaller and Inno Setup.
 
 ## Users
 
-Miguel Ángel, hardware engineer, on his Windows 11 laptop (RTX 3060). Converts iPhone photos and videos (HEIC, MOV), PDFs for work and study, spreadsheets, 3D parts for printing, and downloads videos or music from YouTube, X, TikTok and Instagram. Also used by his AI agents (Claude Code, Codex) through the CLI.
+People who convert or fix files several times a month and today use iLovePDF, Smallpdf or CloudConvert: students,
+office workers, freelancers, and iPhone users stuck with HEIC and MOV files. Windows 10/11. Spanish first.
 
 ## Product Purpose
 
-One fast local tool that replaces the scattered websites for converting files, editing PDFs and downloading videos. Success: drop a file, get the result next to it in seconds, without uploads, ads, size limits or waiting.
+Convert and fix files without uploading them anywhere, from the PC or from the phone. Success: drop a file, get the
+result next to it in seconds, with no uploads, ads, size limits or accounts. Scope and the rule for adding features:
+`docs/PRODUCTO.md`.
 
 ## Positioning
 
-Everything runs on the machine (only downloads touch the internet), the same engines are available with and without a window, and the GPU encodes video.
+Everything runs on the user's machine; the GPU encodes video; the phone drives the PC over the user's own Tailscale
+network, so files never touch a third-party server. Open source (AGPL-3.0); the signed installer is sold once.
 
 ## Capabilities and Constraints
 
-- Families: video, audio, image, PDF, document, data, 3D, and URLs for downloads.
-- Opening files (view "Abrir", 2026-10-29): audio player, image viewer, PDF reader and (2026-10-30) video player, with the rest of the folder queued. Video must play everything on his computer: mostly iPhone HEVC 10-bit HDR/Dolby Vision MOV (not playable by WebView2 without Microsoft's HEVC extension, so FFmpeg converts it on the fly with NVENC), H.264 MP4, Nikon MOV with PCM audio, the odd MJPEG AVI. Any viewer can be popped out to a small floating window (always on top, normal or always behind) and docked back; audio and video continue without a gap. Goal stated by Miguel Ángel: Navaja as the hub for all his files, and above all fast (he dislikes how slow Adobe Reader is; he likes Zeiger, File Pilot and Spotifast for their speed). Next in line: PDF reader, then video.
-- Speed budget: double-click to sound or picture in a few tenths of a second when Navaja is open, under 2 s when closed. Heavy libraries load lazily; anything new must keep `scripts/probar_arranque.py` within that budget.
-- The user chose to be asked for the output folder every time; the dialog opens in the source folder. Never overwrite originals.
-- Existing conversion and PDF outputs can be replaced using a Settings toggle (Miguel Ángel prefers it enabled). With it disabled, append (1), (2), etc. The CLI keeps numbered outputs.
-- Automatic video conversion skips MP4/MOV/MKV files already in the target container when no resize is needed. Reencoding within the same format is an explicit choice and may increase size.
-- Window and shortcuts share AppUserModelID and relaunch/icon properties so taskbar pinning represents Navaja instead of Python.
-- Strict monochrome UI (user decision, 2026-10-29): black, greys and white; colour only for states.
-- Windows integration: Desktop/Start shortcuts and "Abrir con Navaja" in the Explorer context menu (HKCU only). Audio and image types list Navaja under "Abrir con" (ProgIDs `Navaja.Audio`, `Navaja.Imagen`, plus Default Apps capabilities); the user picks it as default in Windows Settings, never the app.
+- Views: Convertir (image, video, audio, document, data, 3D), PDF (merge, reorder, rotate, delete, split, compress,
+  password, to images and Word), Actividad, Ajustes. Nothing else: no file explorer, media viewers or PDF reader.
+- Phone: pair with a one-time QR or 6-digit code, upload and convert, browse the user's folders, download results.
+- Speed budget: window visible in under 2 s; heavy libraries load lazily.
+- Never overwrite originals unless the user enables replacing outputs.
+- Strict monochrome UI: black, greys and white; colour only for states.
+- Windows integration is limited to «Convertir con Navaja» in the Explorer context menu (HKCU only).
 
 ## Product Principles
 
-1. Local first: nothing leaves the computer except a download the user asked for.
-2. The file list is the work surface; settings live beside it, never in a modal.
-3. Preserve source files. Replace existing output files only when the user enables that setting.
-4. Every operation is defined once and is reachable from the UI and the CLI.
+1. Local first: nothing leaves the computer except toward the user's own phone, license activation and an optional
+   update check.
+2. One purpose: every feature must be used by most buyers in their first month and fit in one line of the homepage.
+3. Preserve source files.
+4. Every operation is defined once and is reachable from the window, the CLI and the phone.

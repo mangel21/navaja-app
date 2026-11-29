@@ -121,12 +121,29 @@ class RemoteTest(unittest.TestCase):
         self.assertEqual(len(stored["devices"]), 1)
 
     def test_rate_limit(self) -> None:
+        code = self.r.pair_start()["code"]
         for _ in range(remote.MAX_FAILS):
             self.req("POST", "/api/pair", {"code": "123"})
-        self.r.pair_start()
-        code = self.r.pairing()["code"]
         res, _ = self.req("POST", "/api/pair", {"code": code})
-        self.assertEqual(res.status, 429)
+        self.assertEqual(res.status, 429)  # agotados los intentos, ni el código bueno entra
+        code = self.r.pair_start()["code"]  # un código nuevo desde el PC empieza de cero
+        res, _ = self.req("POST", "/api/pair", {"code": code})
+        self.assertEqual(res.status, 200)
+
+    def test_links_expire_and_die_with_revoke(self) -> None:
+        f = self.r.inbox() / "foto.png"
+        f.write_bytes(b"x" * 10)
+        url = self.r.file_url(str(f))
+        res, _ = self.req("GET", url)
+        self.assertEqual(res.status, 200)
+        old = int(remote.time.time()) - 5
+        res, _ = self.req("GET", f"/f?p={quote(str(f))}&e={old}&k={self.r.sign(str(f), old)}")
+        self.assertEqual(res.status, 403)  # caducado, aunque la firma sea buena
+        self.pair()
+        self.r.revoke(next(iter(self.r.devices)))
+        self.cookie = ""
+        res, _ = self.req("GET", url)
+        self.assertEqual(res.status, 403)  # quitar un móvil invalida los enlaces que ya tenía
 
     def test_upload_list_and_files(self) -> None:
         self.pair()
@@ -150,7 +167,7 @@ class RemoteTest(unittest.TestCase):
         self.assertEqual((res.status, data), (206, payload[10:20]))
         res, _ = self.req("GET", url.replace("&k=", "&k=0"))
         self.assertEqual(res.status, 403)
-        res, _ = self.req("GET", "/f?p=" + quote("C:\\Windows\\win.ini") + "&k=" + self.r.sign("C:\\Windows\\win.ini"))
+        res, _ = self.req("GET", "/f?" + self.r.signed("C:\\Windows\\win.ini"))
         self.assertEqual(res.status, 403)  # firmado, pero fuera de las carpetas permitidas
 
     def test_active_types_download(self) -> None:

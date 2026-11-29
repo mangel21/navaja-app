@@ -123,7 +123,6 @@ async function boot() {
   on("update", (info) => toast(`Hay una versión nueva de Navaja: ${info.latest.version}.`, {
     action: "Descargar", onAction: () => api.open_url(info.latest.setup || info.latest.url), timeout: 15000,
   }));
-  setTimeout(() => railLicense().catch(() => {}), 1500);
   applyTheme(state.settings.theme);
   setTipsEnabled(state.settings.tips);
   for (const item of $$(".nav-item")) item.addEventListener("click", () => show(item.dataset.view));
@@ -140,6 +139,7 @@ async function boot() {
   if (!current) show(pending ?? params.get("view") ?? "convert");
   else if (pending) show(pending);
   railStatus();
+  railLicense().catch(() => {});
   receiveFiles(initial.paths);
 
   // Servidor de desarrollo: ?demo=convert|pdf carga archivos de muestra para revisar la interfaz
