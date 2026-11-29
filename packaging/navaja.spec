@@ -34,7 +34,7 @@ def wheel_licenses():
             if in_metadata and ("licenses" in entry.parts or is_notice):
                 source = wheel.locate_file(entry)
                 if source.is_file():
-                    yield str(source), f"licenses/{name}"
+                    yield str(source), str(Path("licenses") / name / entry.parent)
 
 
 tool_files = [
