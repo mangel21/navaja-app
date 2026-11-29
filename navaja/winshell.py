@@ -115,7 +115,7 @@ def configure_taskbar(hwnd: int) -> None:
         pythoncom.CoUninitialize()
 
 
-def install(*, shortcuts: bool = True) -> None:
+def install(*, shortcuts: bool = True, menu_text: str = MENU_TEXT) -> None:
     """shortcuts=False: el instalador crea sus propios accesos directos (y el del Escritorio es opcional)."""
     for path in _shortcut_paths() if shortcuts else []:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,7 +123,7 @@ def install(*, shortcuts: bool = True) -> None:
     open_cmd = command("%1")
     for key in MENU_KEYS:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
-            winreg.SetValueEx(k, None, 0, winreg.REG_SZ, MENU_TEXT)
+            winreg.SetValueEx(k, None, 0, winreg.REG_SZ, menu_text)
             winreg.SetValueEx(k, "Icon", 0, winreg.REG_SZ, str(ICON))
             # Con varios archivos seleccionados, Windows lanza una instancia por archivo
             # y Navaja los junta en la ventana abierta (ver main.py).

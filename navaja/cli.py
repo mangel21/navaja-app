@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import os
 import re
 import sys
 import threading
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from .engines import FAILED, load_all
+from .i18n import _, using_language
 from .jobs import JobManager
 from .registry import DESCRIBERS, KINDS, REGISTRY, URL_KIND, Operation, kind_of
 
@@ -45,7 +47,7 @@ def expand(items: list[str]) -> list[Path]:
     for item in map(native, items):
         matches = glob.glob(item, recursive=True) if any(c in item for c in "*?[") else [item]
         if not matches:
-            fail(f"no hay archivos que coincidan con «{item}»")
+            fail(_("no hay archivos que coincidan con «{item}»", item=item))
         for m in matches:
             p = Path(m)
             if p.is_dir():
@@ -53,7 +55,7 @@ def expand(items: list[str]) -> list[Path]:
             elif p.is_file():
                 out.append(p)
             else:
-                fail(f"no existe «{m}»")
+                fail(_("no existe «{m}»", m=m))
     seen: set[Path] = set()
     out = [p.resolve() for p in out]
     return [p for p in out if not (p in seen or seen.add(p))]
@@ -65,21 +67,21 @@ def parse_opts(op: Operation, pairs: list[str]) -> dict[str, Any]:
     for pair in pairs:
         key, sep, value = pair.partition("=")
         if not sep:
-            fail(f"--opt necesita clave=valor (recibido «{pair}»)")
+            fail(_("--opt necesita clave=valor (recibido «{pair}»)", pair=pair))
         o = known.get(key)
         if o is None:
-            valid = ", ".join(known) or "ninguna"
-            fail(f"{op.id} no tiene la opción «{key}». Opciones: {valid}")
+            valid = ", ".join(known) or _("ninguna")
+            fail(_("{id} no tiene la opción «{key}». Opciones: {valid}", id=op.id, key=key, valid=valid))
         if value.startswith(("[", "{")):
             opts[key] = json.loads(value)
         elif o.type == "bool":
             if value.lower() not in TRUE | FALSE:
-                fail(f"{key} es sí/no (recibido «{value}»)")
+                fail(_("{key} es sí/no (recibido «{value}»)", key=key, value=value))
             opts[key] = value.lower() in TRUE
         elif o.type in ("int", "float"):
             opts[key] = (int if o.type == "int" else float)(value)
         elif o.type == "choice" and o.choices and value not in [c for c, _ in o.choices]:
-            fail(f"{key} admite: {', '.join(c for c, _ in o.choices)}")
+            fail(_("{key} admite: {value2}", key=key, value2=', '.join(c for c, _ in o.choices)))
         else:
             opts[key] = value
     return opts
@@ -122,7 +124,7 @@ def run_jobs(batches: list[tuple[Operation, list[str], str | None, dict]], dest:
                 print(f"  {pct:>5} {Path(job['inputs'][0]).name} {job['message']}", file=sys.stderr)
 
     if not any(inputs for _, inputs, _, _ in batches):
-        fail("no hay archivos que procesar")
+        fail(_("no hay archivos que procesar"))
     manager = JobManager(emit, workers=workers)
     t0 = time.monotonic()
     try:
@@ -133,7 +135,7 @@ def run_jobs(batches: list[tuple[Operation, list[str], str | None, dict]], dest:
         while not all_done.wait(0.2):
             pass
     except KeyboardInterrupt:
-        print("Cancelando…", file=sys.stderr)
+        print(_("Cancelando…"), file=sys.stderr)
         for job_id in expected - results.keys():
             manager.cancel(job_id)
         all_done.wait(10)
@@ -148,21 +150,21 @@ def run_jobs(batches: list[tuple[Operation, list[str], str | None, dict]], dest:
         ]}, ensure_ascii=False, indent=2))
     else:
         good = sum(j["status"] == "done" for j in jobs)
-        print(f"{good}/{len(jobs)} correctos en {time.monotonic() - t0:.1f} s")
+        print(_("{good}/{value2} correctos en {value3:.1f} s", good=good, value2=len(jobs), value3=time.monotonic() - t0))
     return 0 if ok else 1
 
 
 def report(job: dict) -> None:
-    src = Path(job["inputs"][0]).name if len(job["inputs"]) == 1 else f"{len(job['inputs'])} archivos"
+    src = Path(job["inputs"][0]).name if len(job["inputs"]) == 1 else _("{count} archivos", count=len(job["inputs"]))
     took = (job["finished"] or 0) - (job["started"] or job["finished"] or 0)
     if job["status"] == "done":
-        outs = ", ".join(job["outputs"]) or "(sin salida)"
-        extra = f"  [{job['message']}]" if job["message"] not in ("", "Listo") else ""
+        outs = ", ".join(job["outputs"]) or _("(sin salida)")
+        extra = f"  [{job['message']}]" if job["message"] not in ("", _("Listo")) else ""
         print(f"OK     {src} -> {outs}  ({took:.1f} s){extra}")
     elif job["status"] == "error":
         print(f"ERROR  {src}: {job['error']}")
     else:
-        print(f"CANCELADO  {src}")
+        print(_("CANCELADO  {src}", src=src))
 
 
 # Órdenes --------------------------------------------------------------------------
@@ -170,7 +172,7 @@ def cmd_formatos(args) -> int:
     target = args.que
     ops = [op for op in REGISTRY.values() if not target or op.kind == target or op.id == target]
     if target and not ops:
-        fail(f"no conozco «{target}». Familias: {', '.join(KINDS)}, url")
+        fail(_("no conozco «{target}». Familias: {value2}, url", target=target, value2=', '.join(KINDS)))
     if args.json:
         print(json.dumps([op.to_dict() for op in ops], ensure_ascii=False, indent=2))
         return 0
@@ -178,19 +180,19 @@ def cmd_formatos(args) -> int:
         group = [op for op in ops if op.kind == kind]
         if not group:
             continue
-        exts = " ".join(KINDS[kind]["exts"]) if kind in KINDS else "enlaces https://"
+        exts = " ".join(KINDS[kind]["exts"]) if kind in KINDS else _("enlaces https://")
         print(f"\n{kind}  ({exts})")
         for op in group:
             targets = f"  -> {' '.join(op.targets)}" if op.targets else ""
-            print(f"  {op.id:18} {op.label}{targets}{'  [interna]' if op.hidden else ''}")
+            print(f"  {op.id:18} {_(op.label)}{targets}{_("  [interna]") if op.hidden else ''}")
             if target:
                 for o in op.options:
                     choices = f" [{'|'.join(c for c, _ in o.choices)}]" if o.choices else ""
-                    print(f"      {o.id}={o.default!r}{choices}  {o.label} ({o.type})")
+                    print(f"      {o.id}={o.default!r}{choices}  {_(o.label)} ({o.type})")
     if FAILED:
-        print("\nMotores sin cargar: " + "; ".join(f"{k}: {v}" for k, v in FAILED.items()))
+        print(_("\nMotores sin cargar: ") + "; ".join(f"{k}: {v}" for k, v in FAILED.items()))
     if not target:
-        print("\nDetalle de opciones: python cli.py formatos <familia u operación>")
+        print(_("\nDetalle de opciones: python cli.py formatos <familia u operación>"))
     return 0
 
 
@@ -201,7 +203,7 @@ def cmd_info(args) -> int:
         meta = {}
         if kind in DESCRIBERS:
             try:
-                meta = DESCRIBERS[kind](p)
+                meta = {_(str(key)): value for key, value in DESCRIBERS[kind](p).items()}
             except Exception as e:  # noqa: BLE001
                 meta = {"error": str(e)}
         rows.append({"path": str(p), "kind": kind, "size": p.stat().st_size, "meta": meta})
@@ -210,7 +212,7 @@ def cmd_info(args) -> int:
     else:
         for r in rows:
             meta = " · ".join(f"{k}: {v}" for k, v in r["meta"].items())
-            print(f"{Path(r['path']).name}  [{r['kind'] or 'no compatible'}, {r['size'] / 1e6:.2f} MB]  {meta}")
+            print(f"{Path(r['path']).name}  [{r['kind'] or _("no compatible")}, {r['size'] / 1e6:.2f} MB]  {meta}")
     return 0
 
 
@@ -221,12 +223,12 @@ def cmd_convertir(args) -> int:
         kind = kind_of(p)
         op = REGISTRY.get(f"{kind}.convert") if kind else None
         if op is None:
-            fail(f"«{p.name}» no tiene un formato compatible")
+            fail(_("«{name}» no tiene un formato compatible", name=p.name))
         if target not in op.targets:
-            fail(f"{kind} no se convierte a {target}. Posibles: {' '.join(op.targets)}")
+            fail(_("{kind} no se convierte a {target}. Posibles: {value3}", kind=kind, target=target, value3=' '.join(op.targets)))
         allowed = op.target_accepts.get(target)
         if allowed and p.suffix.lower().lstrip(".") not in allowed:
-            fail(f"«{p.name}» no se puede pasar a {target}")
+            fail(_("«{name}» no se puede pasar a {target}", name=p.name, target=target))
         groups.setdefault(op.id, []).append(str(p))
     batches = [(REGISTRY[op_id], files, target, parse_opts(REGISTRY[op_id], args.opt)) for op_id, files in groups.items()]
     return run_jobs(batches, destination(args.o), args.json, args.j)
@@ -235,17 +237,17 @@ def cmd_convertir(args) -> int:
 def cmd_op(args) -> int:
     op = REGISTRY.get(args.operacion)
     if op is None:
-        fail(f"no existe la operación «{args.operacion}». Lista: python cli.py formatos")
+        fail(_("no existe la operación «{operacion}». Lista: python cli.py formatos", operacion=args.operacion))
     target = args.a.lower().lstrip(".") if args.a else None
     if op.targets and not target:
-        fail(f"{op.id} necesita -a FORMATO ({' '.join(op.targets)})")
+        fail(_("{id} necesita -a FORMATO ({value2})", id=op.id, value2=' '.join(op.targets)))
     if target and target not in op.targets:
-        fail(f"{op.id} admite: {' '.join(op.targets) or 'ningún formato'}")
+        fail(_("{id} admite: {value2}", id=op.id, value2=' '.join(op.targets) or _("ningún formato")))
     files = args.archivos if op.kind == URL_KIND else [str(p) for p in expand(args.archivos)]
     if op.kind != URL_KIND:
         bad = [Path(f).name for f in files if not op.accepts_path(f)]
         if bad:
-            fail(f"{op.id} no admite: {', '.join(bad)}")
+            fail(_("{id} no admite: {value2}", id=op.id, value2=', '.join(bad)))
     return run_jobs([(op, files, target, parse_opts(op, args.opt))], destination(args.o), args.json, args.j)
 
 
@@ -253,34 +255,44 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(prog="navaja", description="Convierte archivos en local sin abrir la ventana.")
+    early = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    early.add_argument("--lang")
+    lang = early.parse_known_args(argv)[0].lang or os.environ.get("NAVAJA_LANG", "es")
+    with using_language("en" if lang.lower() == "en" else "es"):
+        return _main(argv)
+
+
+def _main(argv: list[str] | None) -> int:
+    parser = argparse.ArgumentParser(prog="navaja", description=_("Convierte archivos en local sin abrir la ventana."))
+    parser.add_argument("--lang", choices=("es", "en"), help=_("idioma de salida (por defecto: es o NAVAJA_LANG)"))
     sub = parser.add_subparsers(dest="cmd", required=True)
     base = argparse.ArgumentParser(add_help=False)
-    base.add_argument("--json", action="store_true", help="salida en JSON")
+    base.add_argument("--json", action="store_true", help=_("salida en JSON"))
+    base.add_argument("--lang", choices=("es", "en"), default=argparse.SUPPRESS, help=argparse.SUPPRESS)
 
-    p = sub.add_parser("formatos", parents=[base], help="qué entra, qué sale y con qué opciones")
-    p.add_argument("que", nargs="?", help="familia (image, video...) u operación (pdf.compress)")
+    p = sub.add_parser("formatos", parents=[base], help=_("qué entra, qué sale y con qué opciones"))
+    p.add_argument("que", nargs="?", help=_("familia (image, video...) u operación (pdf.compress)"))
     p.set_defaults(fn=cmd_formatos)
 
-    p = sub.add_parser("info", parents=[base], help="metadatos de archivos")
+    p = sub.add_parser("info", parents=[base], help=_("metadatos de archivos"))
     p.add_argument("archivos", nargs="+")
     p.set_defaults(fn=cmd_info)
 
     def common(p):
-        p.add_argument("-o", metavar="CARPETA", help="carpeta de salida (por defecto, junto al original)")
-        p.add_argument("--opt", action="append", default=[], metavar="CLAVE=VALOR", help="opción de la operación (repetible)")
-        p.add_argument("-j", type=int, metavar="N", help="trabajos en paralelo")
+        p.add_argument("-o", metavar=_("CARPETA"), help=_("carpeta de salida (por defecto, junto al original)"))
+        p.add_argument("--opt", action="append", default=[], metavar=_("CLAVE=VALOR"), help=_("opción de la operación (repetible)"))
+        p.add_argument("-j", type=int, metavar="N", help=_("trabajos en paralelo"))
 
-    p = sub.add_parser("convertir", parents=[base], help="cambia el formato; elige el motor según el tipo de archivo")
+    p = sub.add_parser("convertir", parents=[base], help=_("cambia el formato; elige el motor según el tipo de archivo"))
     p.add_argument("archivos", nargs="+")
-    p.add_argument("-a", required=True, metavar="FORMATO", help="formato de salida: jpg, mp4, pdf, xlsx...")
+    p.add_argument("-a", required=True, metavar=_("FORMATO"), help=_("formato de salida: jpg, mp4, pdf, xlsx..."))
     common(p)
     p.set_defaults(fn=cmd_convertir)
 
-    p = sub.add_parser("op", parents=[base], help="cualquier operación del catálogo (pdf.merge, video.compress...)")
+    p = sub.add_parser("op", parents=[base], help=_("cualquier operación del catálogo (pdf.merge, video.compress...)"))
     p.add_argument("operacion")
     p.add_argument("archivos", nargs="+")
-    p.add_argument("-a", metavar="FORMATO")
+    p.add_argument("-a", metavar=_("FORMATO"))
     common(p)
     p.set_defaults(fn=cmd_op)
 

@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from .. import tools
+from ..i18n import msg
 from ..jobs import NO_WINDOW, JobContext, JobError, size_change
 from ..registry import Option, describer, operation, thumbnailer
 
@@ -29,9 +30,9 @@ def _probe_cached(path: str, mtime: float) -> dict:
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
                              timeout=60)
     except subprocess.TimeoutExpired as e:
-        raise JobError("FFmpeg tarda demasiado en leer este archivo (¿está en la red o solo en la nube?).") from e
+        raise JobError(msg("FFmpeg tarda demasiado en leer este archivo (¿está en la red o solo en la nube?).")) from e
     if out.returncode != 0:
-        raise JobError("FFmpeg no reconoce este archivo como vídeo o audio.")
+        raise JobError(msg("FFmpeg no reconoce este archivo como vídeo o audio."))
     return json.loads(out.stdout or "{}")
 
 
@@ -59,8 +60,7 @@ def audio_streams(info: dict) -> list[dict]:
     tracks = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
     usable = [s for s in tracks if s.get("codec_name") not in (None, "", "none", "unknown")]
     if tracks and not usable:
-        raise JobError("FFmpeg no reconoce el códec de las pistas de audio de este archivo. "
-                       "No se ha convertido para evitar perder el sonido.")
+        raise JobError(msg("FFmpeg no reconoce el códec de las pistas de audio de este archivo. No se ha convertido para evitar perder el sonido."))
     return usable
 
 
@@ -89,7 +89,7 @@ def parse_time(text: str | None) -> float | None:
             value = value * 60 + float(part)
         return value
     except ValueError:
-        raise JobError(f"No entiendo el tiempo «{text}». Usa segundos (90) o minutos:segundos (1:30).") from None
+        raise JobError(msg("No entiendo el tiempo «{text}». Usa segundos (90) o minutos:segundos (1:30).", text=text)) from None
 
 
 # GPU ---------------------------------------------------------------------------
@@ -161,14 +161,15 @@ def run_ffmpeg(ctx: JobContext, args: list[str], total: float, label: str) -> No
             speed = value.strip()
         elif key in ("out_time_us", "out_time_ms") and value.isdigit() and total > 0:
             done = int(value) / 1_000_000
-            msg = f"{label} · {fmt_time(done)} de {fmt_time(total)}" + (f" · {speed}" if speed else "")
-            ctx.progress(min(done / total, 0.999), msg)
+            progress = msg("{label} · {done} de {total}{speed}", label=msg(label),
+                           done=fmt_time(done), total=fmt_time(total), speed=f" · {speed}" if speed else "")
+            ctx.progress(min(done / total, 0.999), progress)
 
-    ctx.progress(0.0 if total else None, label)
+    ctx.progress(0.0 if total else None, msg(label))
     code, tail = ctx.run_process(cmd, on_line=on_line, stream="stdout")
     if code != 0:
-        detail = tail.strip().splitlines()[-1] if tail.strip() else f"código {code}"
-        raise JobError(f"FFmpeg ha fallado: {detail}")
+        detail = tail.strip().splitlines()[-1] if tail.strip() else msg("código {code}", code=code)
+        raise JobError(msg("FFmpeg ha fallado: {detail}", detail=detail))
 
 
 def _encode(ctx: JobContext, src: Path, out: Path, target: str, opts: dict, info: dict, extra_vf: list[str] | None = None,
@@ -190,13 +191,13 @@ def _encode(ctx: JobContext, src: Path, out: Path, target: str, opts: dict, info
 
     if target in AUDIO_TARGETS:
         if not has_audio:
-            raise JobError("Este archivo no tiene pista de audio.")
+            raise JobError(msg("Este archivo no tiene pista de audio."))
         args = [*pre, "-i", str(src), *post, "-vn", *audio_mapping(info, first=True), *audio_args(target, kbps), "-map_metadata", "0", str(out)]
         run_ffmpeg(ctx, args, total, "Extrayendo audio" if has_video else "Convirtiendo")
         return
 
     if not has_video:
-        raise JobError("Este archivo no tiene pista de vídeo.")
+        raise JobError(msg("Este archivo no tiene pista de vídeo."))
 
     if target == "gif":
         fps = int(opts.get("gif_fps", 15))
@@ -237,7 +238,8 @@ def _encode(ctx: JobContext, src: Path, out: Path, target: str, opts: dict, info
     if target in ("mp4", "mov"):
         args += ["-movflags", "+faststart"]
     args += ["-map_metadata", "0", str(out)]
-    run_ffmpeg(ctx, args, total, "Codificando" + (" con GPU" if opts.get("gpu", True) and gpu_encoder() and target in H264_TARGETS else ""))
+    accelerated = opts.get("gpu", True) and gpu_encoder() and target in H264_TARGETS
+    run_ffmpeg(ctx, args, total, "Codificando con GPU" if accelerated else "Codificando")
 
 
 VIDEO_OPTIONS = [
@@ -267,7 +269,7 @@ def video_convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[P
     if (target in H264_TARGETS and src.suffix.lower() == f".{target}"
             and opts.get("mode", "auto") == "auto" and not opts.get("mute")
             and not scale_filter(int(opts.get("height", 0) or 0), info)):
-        ctx.progress(1.0, f"Ya está en {target.upper()} · Sin cambios")
+        ctx.progress(1.0, msg("Ya está en {value} · Sin cambios", value=target.upper()))
         return []
     out = ctx.output_path(src, target)
     _encode(ctx, src, out, target, opts, info)
@@ -314,9 +316,9 @@ def _trim(ctx: JobContext, src: Path, opts: dict) -> list[Path]:
     end = parse_time(opts.get("end"))
     total = duration_of(info)
     if end is not None and end <= start:
-        raise JobError("El final del recorte tiene que ser posterior al inicio.")
+        raise JobError(msg("El final del recorte tiene que ser posterior al inicio."))
     if total and start >= total:
-        raise JobError(f"El archivo dura {fmt_time(total)}: el inicio se sale.")
+        raise JobError(msg("El archivo dura {value}: el inicio se sale.", value=fmt_time(total)))
     ext = src.suffix.lower().lstrip(".")
     ext = {"alac": "m4a", "aif": "aiff", "mts": "ts"}.get(ext, ext)  # extensiones que FFmpeg no usa como contenedor
     if opts.get("exact"):

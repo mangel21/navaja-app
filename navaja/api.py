@@ -20,6 +20,7 @@ from typing import Any
 from . import brand, remote, tools, updates, winshell
 from . import license as licensing
 from .engines import FAILED, load_all
+from .i18n import _, desktop_language, in_language, language
 from .jobs import JobError, JobManager
 from .registry import DESCRIBERS, THUMBNAILERS, catalog, kind_of
 
@@ -33,6 +34,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "open_when_done": False,
     "overwrite": False,
     "theme": "negro",  # negro · grafito · claro · crema (css/app.css)
+    "lang": "auto",
     "tips": True,  # ayudas al pasar el ratón (con la estética de Navaja; nunca el recuadro de Windows)
     "pct_style": "paneles",  # marcador grande de Convertir (js/bigpct.js)
     "flow_layout": "ramas",  # las miniaturas viajan por detrás del panel
@@ -59,7 +61,7 @@ class Api:
         # Los motores (PyMuPDF, trimesh, pandas…) tardan en importarse: se cargan mientras se abre la ventana.
         self._engines = threading.Event()
         threading.Thread(target=self._load_engines, name="navaja-engines", daemon=True).start()
-        self._jobs = JobManager(self.emit)
+        self._jobs = JobManager(self.emit, event_language=self._desktop_language)
         self._closing = False
         # Móvil, licencia y actualizaciones: nada de red ni de servidores hasta que la ventana ya está abierta.
         self._remote = remote.Remote(self, APP_DIR)
@@ -156,41 +158,57 @@ class Api:
         self._jobs.shutdown()
         self._remote.stop()
 
+    def _desktop_language(self) -> str:
+        return desktop_language(self._settings["lang"])
+
+    def _request_language(self) -> str:
+        return language(self._desktop_language())
+
     # Móvil (navaja/remote.py) -------------------------------------------------------
+    @in_language(_request_language)
     def remote_status(self) -> dict[str, Any]:
         return self._remote.status()
 
+    @in_language(_request_language)
     def remote_enable(self, on: bool) -> dict[str, Any]:
         self._remote.set_enabled(bool(on))
         return self._remote.status()
 
+    @in_language(_request_language)
     def remote_scope(self, scope: str) -> dict[str, Any]:
         self._remote.set_scope(scope)
         return self._remote.status()
 
+    @in_language(_request_language)
     def remote_pair(self) -> dict[str, Any]:
         self._remote.pair_start()
         return self._remote.status()
 
+    @in_language(_request_language)
     def remote_pair_cancel(self) -> dict[str, Any]:
         self._remote.pair_cancel()
         return self._remote.status()
 
+    @in_language(_request_language)
     def remote_revoke(self, device_id: str) -> dict[str, Any]:
         self._remote.revoke(device_id)
         return self._remote.status()
 
+    @in_language(_request_language)
     def remote_tailscale(self, on: bool) -> dict[str, Any]:
         res = remote.tailscale_serve(self._remote.port, bool(on))
         return {**res, "status": self._remote.status()}
 
     # Licencia y actualizaciones ------------------------------------------------------
+    @in_language(_request_language)
     def license_status(self) -> dict[str, Any]:
         return self._license.status()
 
+    @in_language(_request_language)
     def license_activate(self, key: str) -> dict[str, Any]:
         return self._license.activate(key)
 
+    @in_language(_request_language)
     def license_deactivate(self) -> dict[str, Any]:
         return self._license.deactivate()
 
@@ -213,6 +231,7 @@ class Api:
         return webbrowser.open(url)
 
     # Catálogo y ajustes -----------------------------------------------------------
+    @in_language(_request_language)
     def catalog(self) -> dict[str, Any]:
         self._engines.wait()
         data = catalog()
@@ -230,24 +249,31 @@ class Api:
             stored = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             stored = {}
-        return {**DEFAULT_SETTINGS, **stored}
+        settings = {**DEFAULT_SETTINGS, **stored}
+        if settings["lang"] not in ("auto", "es", "en"):
+            settings["lang"] = "auto"
+        return settings
 
     def settings_get(self) -> dict[str, Any]:
-        return self._settings
+        return {**self._settings, "resolved_lang": self._desktop_language()}
 
     def settings_set(self, changes: dict[str, Any]) -> dict[str, Any]:
+        changes = dict(changes or {})
+        if "lang" in changes and changes["lang"] not in ("auto", "es", "en"):
+            changes.pop("lang")
         with self._lock:
-            self._settings.update(changes or {})
+            self._settings.update(changes)
             APP_DIR.mkdir(parents=True, exist_ok=True)
             tmp = SETTINGS_FILE.with_suffix(".tmp")
             tmp.write_text(json.dumps(self._settings, ensure_ascii=False, indent=2), encoding="utf-8")
             tmp.replace(SETTINGS_FILE)
-        return self._settings
+        return self.settings_get()
 
+    @in_language(_request_language)
     def tools_status(self) -> list[dict[str, Any]]:
         rows = tools.status()
         gpu = self.gpu()
-        rows.insert(1, {"name": "Codificación por GPU", "ok": bool(gpu), "detail": gpu or "No disponible: se usa la CPU", "role": "Vídeo"})
+        rows.insert(1, {"name": _("Codificación por GPU"), "ok": bool(gpu), "detail": gpu or _("No disponible: se usa la CPU"), "role": _("Vídeo")})
         return rows
 
     # Archivos ---------------------------------------------------------------------
@@ -308,6 +334,7 @@ class Api:
             })
         return out
 
+    @in_language(_request_language)
     def describe(self, path: str) -> dict[str, str]:
         self._engines.wait()
         p = Path(path)
@@ -315,7 +342,7 @@ class Api:
         if not fn:
             return {}
         try:
-            return {str(k): str(v) for k, v in (fn(p) or {}).items()}
+            return {_(str(k)): str(v) for k, v in (fn(p) or {}).items()}
         except Exception:  # noqa: BLE001 - los metadatos son un extra: nunca rompen la lista
             return {}
 
@@ -344,6 +371,7 @@ class Api:
         return url
 
     # PDF (editor de páginas) --------------------------------------------------------
+    @in_language(_request_language)
     def pdf_pages(self, path: str) -> dict[str, Any]:
         self._engines.wait()
         from .engines import pdf
@@ -358,7 +386,7 @@ class Api:
         except JobError as e:
             return {"ok": False, "error": str(e)}
         except Exception as e:  # noqa: BLE001
-            return {"ok": False, "error": f"No se puede abrir: {e}"}
+            return {"ok": False, "error": _("No se puede abrir: {e}", e=e)}
 
     def pdf_page_image(self, path: str, index: int, width: int = 220) -> str | None:
         self._engines.wait()
@@ -374,6 +402,7 @@ class Api:
             return None
 
     # Trabajos -----------------------------------------------------------------------
+    @in_language(_request_language)
     def submit(self, op_id: str, inputs: list[str], target: str | None, opts: dict, dest: dict) -> dict[str, Any]:
         self._engines.wait()
         try:
@@ -386,9 +415,11 @@ class Api:
     def cancel(self, job_id: str) -> None:
         self._jobs.cancel(job_id)
 
+    @in_language(_request_language)
     def jobs(self) -> list[dict[str, Any]]:
         return self._jobs.list()
 
+    @in_language(_request_language)
     def clear_jobs(self) -> list[dict[str, Any]]:
         self._jobs.clear_finished()
         return self._jobs.list()
@@ -418,13 +449,14 @@ class Api:
             subprocess.Popen(["explorer", "/select,", str(p)])
         return True
 
+    @in_language(_request_language)
     def windows_integration(self, action: str = "status") -> dict[str, Any]:
         """«Convertir con Navaja» en el clic derecho. Los accesos directos los pone el instalador."""
         if brand.IS_STORE:
             # En un paquete MSIX el HKCU que escribe la app es privado: el Explorador no lo vería (docs/STORE.md).
             return {"menu": False, "unavailable": True}
         if action == "install":
-            winshell.install(shortcuts=False)
+            winshell.install(shortcuts=False, menu_text=_("Convertir con Navaja"))
         elif action == "uninstall":
             winshell.uninstall(shortcuts=False)
         return winshell.status()

@@ -38,6 +38,7 @@ from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import brand, files
+from .i18n import _, browser_language, in_language, msg, render
 from .registry import KINDS, REGISTRY, kind_of
 
 UI = brand.ROOT / "ui" / "remote"
@@ -107,7 +108,7 @@ def unique(folder: Path, name: str) -> Path:
         cand = folder / (name if n == 0 else f"{stem} ({n}){suffix}")
         if not cand.exists():
             return cand
-    raise OSError("Demasiados archivos con el mismo nombre")
+    raise OSError(_("Demasiados archivos con el mismo nombre"))
 
 
 def device_name(agent: str) -> str:
@@ -116,7 +117,7 @@ def device_name(agent: str) -> str:
                        ("Windows", "Windows"), ("Linux", "Linux")):
         if key in a:
             return label
-    return "Dispositivo"
+    return _("Dispositivo")
 
 
 # Tailscale ---------------------------------------------------------------------------------------------
@@ -133,7 +134,7 @@ def tailscale_exe() -> str | None:
 def _ts(*args: str, timeout: float = 8) -> tuple[int, str]:
     exe = tailscale_exe()
     if not exe:
-        return 127, "Tailscale no está instalado."
+        return 127, _("Tailscale no está instalado.")
     try:
         out = subprocess.run([exe, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                              timeout=timeout, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
@@ -190,15 +191,15 @@ def tailscale_state(local_port: int) -> dict[str, Any]:
 def tailscale_serve(local_port: int, on: bool) -> dict[str, Any]:
     state = tailscale_state(local_port)
     if not state["installed"]:
-        return {"ok": False, "error": "Tailscale no está instalado en este PC.", "tailscale": state}
+        return {"ok": False, "error": _("Tailscale no está instalado en este PC."), "tailscale": state}
     if not state["running"]:
-        return {"ok": False, "error": "Tailscale no está conectado. Ábrelo e inicia sesión.", "tailscale": state}
+        return {"ok": False, "error": _("Tailscale no está conectado. Ábrelo e inicia sesión."), "tailscale": state}
     if on:
         if state["serving"]:
             return {"ok": True, "tailscale": state}
         port = next((p for p in HTTPS_PORTS if p not in state["used_ports"]), None)
         if port is None:
-            return {"ok": False, "error": "Todos los puertos HTTPS de Tailscale de este PC están ocupados.", "tailscale": state}
+            return {"ok": False, "error": _("Todos los puertos HTTPS de Tailscale de este PC están ocupados."), "tailscale": state}
         code, out = _ts("serve", "--bg", f"--https={port}", f"http://127.0.0.1:{local_port}", timeout=30)
     else:
         if not state["serving"]:
@@ -208,9 +209,9 @@ def tailscale_serve(local_port: int, on: bool) -> dict[str, Any]:
     if code != 0 or (on and not state["serving"]):
         msg = out.strip().splitlines()
         hint = next((line for line in msg if "https://" in line and "login.tailscale.com" in line), "")
-        text = "Tailscale no ha podido publicar Navaja."
+        text = _("Tailscale no ha podido publicar Navaja.")
         if "HTTPS" in out and ("enable" in out.lower() or "not enabled" in out.lower()):
-            text = "Activa los certificados HTTPS en la consola de Tailscale (DNS → HTTPS Certificates) y vuelve a intentarlo."
+            text = _("Activa los certificados HTTPS en la consola de Tailscale (DNS → HTTPS Certificates) y vuelve a intentarlo.")
         return {"ok": False, "error": text, "detail": (hint or " ".join(msg[-3:]))[:400], "tailscale": state}
     return {"ok": True, "tailscale": state}
 
@@ -307,7 +308,7 @@ class Remote:
             try:
                 httpd = _Server(("127.0.0.1", self.port), _handler(self))
             except OSError as e:
-                self.error = f"El puerto {self.port} está ocupado por otro programa ({e.strerror or e})."
+                self.error = msg("El puerto {port} está ocupado por otro programa ({value2}).", port=self.port, value2=e.strerror or e)
                 return False
             httpd.daemon_threads = True
             self._httpd = httpd
@@ -360,17 +361,17 @@ class Remote:
             now = time.time()
             self._fails = [t for t in self._fails if now - t < 600]
             if len(self._fails) >= MAX_FAILS:
-                return 429, {"error": "Demasiados intentos. Espera unos minutos."}, None
+                return 429, {"error": _("Demasiados intentos. Espera unos minutos.")}, None
             p = self.pairing()
             ok = bool(p) and ((code and hmac.compare_digest(str(code).strip().encode(), p["code"].encode()))
                               or (token and hmac.compare_digest(str(token).strip().encode(), p["token"].encode())))
             if not ok:
                 self._fails.append(now)
-                return 401, {"error": "Código incorrecto o caducado. Pide uno nuevo en el PC."}, None
+                return 401, {"error": _("Código incorrecto o caducado. Pide uno nuevo en el PC.")}, None
             self._pair = None
             session = secrets.token_urlsafe(32)
             did = "d_" + secrets.token_hex(4)
-            clean = re.sub(r"\s+", " ", str(name or "")).strip()[:40] or "Dispositivo"
+            clean = re.sub(r"\s+", " ", str(name or "")).strip()[:40] or _("Dispositivo")
             self.devices[did] = {"name": clean, "hash": self._hash(session), "created": now, "last_seen": now}
             self._save()
         host_emit = getattr(self.host, "emit", None)
@@ -429,9 +430,14 @@ class Remote:
         if self.scope == "all":
             for d in files.drives():
                 if d["kind"] in ("fixed", "removable", "network"):
-                    label = d["label"] or ("Unidad" if d["kind"] != "removable" else "Extraíble")
-                    out.append({"name": f"{label} ({d['path'].rstrip(chr(92))})", "path": d["path"], "icon": "hard-drive"})
+                    label = d["label"] or msg("Unidad" if d["kind"] != "removable" else "Extraíble")
+                    out.append({"name": msg("{label} ({drive})", label=label, drive=d["path"].rstrip(chr(92))),
+                                "path": d["path"], "icon": "hard-drive"})
         return out
+
+    def place_view(self, place: dict[str, Any]) -> dict[str, Any]:
+        name = place["name"]
+        return {**place, "name": _(name) if isinstance(name, str) else render(name)}
 
     def _downloads(self) -> Path:
         if os.environ.get("NAVAJA_REMOTE_DIR"):  # pruebas: otra carpeta en lugar de Descargas
@@ -528,10 +534,10 @@ class Remote:
 
     def listing(self, path: str) -> tuple[int, dict[str, Any]]:
         if not self.allowed(path):
-            return 403, {"error": "Esa carpeta no se puede ver desde el móvil."}
+            return 403, {"error": _("Esa carpeta no se puede ver desde el móvil.")}
         res = files.list_dir(path)
         if not res.get("ok"):
-            return 404, {"error": res.get("error") or "No se puede abrir la carpeta."}
+            return 404, {"error": res.get("error") or _("No se puede abrir la carpeta.")}
         entries = []
         for name, flags, size, mtime in res["items"]:
             if flags & (files.F_HIDDEN | files.F_SYSTEM) or name.startswith(("~$", ".")):
@@ -551,7 +557,7 @@ class Remote:
         parent = res.get("parent")
         if place or not parent or not self.allowed(parent):
             parent = None
-        return 200, {"path": res["path"], "name": place["name"] if place else os.path.basename(res["path"].rstrip("\\")) or res["path"],
+        return 200, {"path": res["path"], "name": self.place_view(place)["name"] if place else os.path.basename(res["path"].rstrip("\\")) or res["path"],
                      "parent": parent, "entries": entries[:3000], "truncated": truncated}
 
     # Catálogo y trabajos
@@ -567,18 +573,18 @@ class Remote:
         op_id = str(body.get("op") or "")
         inputs = [str(p) for p in body.get("inputs") or [] if isinstance(p, str)]
         if not inputs:
-            return 400, {"error": "No has elegido ningún archivo."}
+            return 400, {"error": _("No has elegido ningún archivo.")}
         if len(inputs) > 500:
-            return 400, {"error": "Demasiados archivos de una vez (500 como máximo)."}
+            return 400, {"error": _("Demasiados archivos de una vez (500 como máximo).")}
         bad = [p for p in inputs if not self.allowed(p) or not os.path.isfile(p)]
         if bad:
-            return 403, {"error": f"No se puede usar «{os.path.basename(bad[0])}» desde el móvil."}
+            return 403, {"error": _("No se puede usar «{value}» desde el móvil.", value=os.path.basename(bad[0]))}
         visible = {o["id"] for o in self.catalog()["operations"]}
         op = REGISTRY.get(op_id)
         if op is None or op_id not in visible:
-            return 400, {"error": "Esa operación no está disponible desde el móvil."}
+            return 400, {"error": _("Esa operación no está disponible desde el móvil.")}
         if any(not op.accepts_path(p) for p in inputs):
-            return 400, {"error": f"{op.label} no admite alguno de esos archivos."}
+            return 400, {"error": _("{label} no admite alguno de esos archivos.", label=_(op.label))}
         sent = body.get("opts") if isinstance(body.get("opts"), dict) else {}
         try:
             target = op.check_target(body.get("target") or None, inputs)
@@ -591,7 +597,7 @@ class Remote:
                 else {"mode": "same"}) | {"overwrite": False}
         res = self.host.submit(op_id, inputs, target, opts, dest)
         if not res.get("ok"):
-            return 400, {"error": res.get("error") or "No se ha podido empezar."}
+            return 400, {"error": res.get("error") or _("No se ha podido empezar.")}
         with self._lock:
             for j in res["jobs"]:
                 self._remote_jobs[j["id"]] = device
@@ -633,7 +639,7 @@ class Remote:
         pair = None
         if p:
             pair = {"code": p["code"], "expires": p["expires"], "qr": qr_svg(f"{url}#pair={p['token']}") if url else ""}
-        return {"enabled": self.enabled, "running": self.running, "error": self.error, "port": self.port,
+        return {"enabled": self.enabled, "running": self.running, "error": render(self.error), "port": self.port,
                 "funnel": bool(ts.get("funnel")),
                 "local": f"http://127.0.0.1:{self.port}/", "scope": self.scope, "tailscale": ts, "pairing": pair,
                 "inbox": str(self.inbox()), "outbox": str(self.outbox()), "keep_days": KEEP_DAYS,
@@ -684,7 +690,7 @@ def _handler(remote: Remote):
 
         def static(self, path: Path, cache: str = "no-cache") -> None:
             if not path.is_file():
-                return self.send(404, "No existe")
+                return self.send(404, _("No existe"))
             ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             if path.suffix in (".html", ".css", ".js", ".webmanifest"):
                 ctype += "; charset=utf-8"
@@ -741,21 +747,29 @@ def _handler(remote: Remote):
         def do_HEAD(self):
             self.do_GET()
 
+        def request_language(self):
+            return browser_language(self.headers.get("Accept-Language"))
+
+        @in_language(request_language)
         def do_GET(self):
             if not self.host_ok():
-                return self.send(421, "Host no válido")
+                return self.send(421, _("Host no válido"))
             u = urlparse(self.path)
             path, q = u.path, parse_qs(u.query)
             arg = lambda k, d="": (q.get(k) or [d])[0]  # noqa: E731
             if path.startswith("/fonts/"):
                 name = unquote(path[len("/fonts/"):])
                 if not re.fullmatch(r"[A-Za-z0-9_.-]+\.woff2", name):  # «X:archivo» sería otra unidad
-                    return self.send(404, "No existe")
+                    return self.send(404, _("No existe"))
                 return self.static(FONTS / name, "max-age=31536000, immutable")
             if path in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.png"):
                 size = {"/icon-512.png": 512, "/icon-192.png": 192}.get(path, 180)
                 return self.send(200, remote.icon(size), "image/png", {"Cache-Control": "max-age=86400"})
-            if path in ("/app.js", "/app.css", "/sw.js", "/manifest.webmanifest", "/pair.js", "/pair.css"):
+            if path == "/i18n.js":
+                return self.static(brand.ROOT / "ui" / "js" / "i18n.js")
+            if path in ("/i18n/es.json", "/i18n/en.json"):
+                return self.static(brand.ROOT / "ui" / path.lstrip("/"))
+            if path in ("/app.js", "/app.css", "/sw.js", "/manifest.webmanifest", "/pair.js"):
                 extra_path = UI / path.lstrip("/")
                 if path == "/sw.js":
                     return self.static(extra_path, "no-cache")
@@ -763,19 +777,19 @@ def _handler(remote: Remote):
             if path == "/f":
                 p = arg("p")  # parse_qs ya lo ha decodificado
                 if not remote.check_link(p, arg("e"), arg("k")):
-                    return self.send(403, "Enlace no válido o caducado")
+                    return self.send(403, _("Enlace no válido o caducado"))
                 return self.serve_file(Path(p), "dl" in q)
             if path == "/thumb":
                 p = arg("p")
                 if not remote.check_link(p, arg("e"), arg("k")):
-                    return self.send(403, "Enlace no válido o caducado")
+                    return self.send(403, _("Enlace no válido o caducado"))
                 try:
                     size = int(arg("s", "160"))
                 except ValueError:
                     size = 160
                 data = remote.thumb(p, size)
                 if not data:
-                    return self.send(404, "Sin miniatura")
+                    return self.send(404, _("Sin miniatura"))
                 ctype = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
                 return self.send(200, data, ctype, {"Cache-Control": "private, max-age=86400"})
             did = self.device()
@@ -784,9 +798,9 @@ def _handler(remote: Remote):
             if path == "/pair.html":
                 return self.static(UI / "pair.html")
             if not path.startswith("/api/"):
-                return self.send(404, "No existe")
+                return self.send(404, _("No existe"))
             if not did:
-                return self.json({"error": "Sin sesión"}, 401)
+                return self.json({"error": _("Sin sesión")}, 401)
             if path == "/api/info":
                 lic = getattr(remote.host, "license_status", None)
                 licensed = bool(lic().get("valid")) if lic else True
@@ -796,22 +810,23 @@ def _handler(remote: Remote):
             if path == "/api/catalog":
                 return self.json(remote.catalog())
             if path == "/api/places":
-                return self.json({"places": remote.places(), "inbox": str(remote.inbox())})
+                return self.json({"places": [remote.place_view(p) for p in remote.places()], "inbox": str(remote.inbox())})
             if path == "/api/list":
                 code, data = remote.listing(arg("path"))
                 return self.json(data, code)
             if path == "/api/jobs":
                 return self.json({"jobs": remote.jobs()})
-            return self.json({"error": "No existe"}, 404)
+            return self.json({"error": _("No existe")}, 404)
 
         # POST
+        @in_language(request_language)
         def do_POST(self):
             if not self.host_ok():
                 self.close_connection = True  # el cuerpo no se lee: la conexión no se puede reutilizar
-                return self.send(421, "Host no válido")
+                return self.send(421, _("Host no válido"))
             if not self.same_origin():
                 self.close_connection = True
-                return self.json({"error": "Petición rechazada"}, 403)
+                return self.json({"error": _("Petición rechazada")}, 403)
             u = urlparse(self.path)
             path, q = u.path, parse_qs(u.query)
             if path == "/api/pair":
@@ -825,7 +840,7 @@ def _handler(remote: Remote):
             did = self.device()
             if not did:
                 self.close_connection = True
-                return self.json({"error": "Sin sesión"}, 401)
+                return self.json({"error": _("Sin sesión")}, 401)
             if path == "/api/logout":
                 remote.revoke(did)
                 return self.json({"ok": True}, 200, {"Set-Cookie": f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"})
@@ -841,15 +856,15 @@ def _handler(remote: Remote):
             if path == "/api/trash":
                 p = str(self.body_json().get("path") or "")
                 if not p or not remote.ours(p) or not os.path.isfile(p):
-                    return self.json({"error": "Solo se pueden borrar los archivos que van y vienen del móvil."}, 403)
+                    return self.json({"error": _("Solo se pueden borrar los archivos que van y vienen del móvil.")}, 403)
                 try:
                     res = files.trash([p], quiet=True)
                 except Exception as e:  # noqa: BLE001
                     res = {"ok": False, "error": str(e)}
                 if not res.get("ok") or os.path.exists(p):
-                    return self.json({"error": res.get("error") or "No se ha podido borrar."}, 500)
+                    return self.json({"error": res.get("error") or _("No se ha podido borrar.")}, 500)
                 return self.json({"ok": True})
-            return self.json({"error": "No existe"}, 404)
+            return self.json({"error": _("No existe")}, 404)
 
         def upload(self, raw_name: str) -> None:
             try:
@@ -857,14 +872,14 @@ def _handler(remote: Remote):
             except ValueError:
                 length = -1
             if length < 0:
-                return self.json({"error": "Falta el tamaño del archivo."}, 411)
+                return self.json({"error": _("Falta el tamaño del archivo.")}, 411)
             if length > UPLOAD_MAX:
                 self.close_connection = True
-                return self.json({"error": "El archivo es demasiado grande."}, 413)
+                return self.json({"error": _("El archivo es demasiado grande.")}, 413)
             name = safe_name(raw_name)  # parse_qs ya lo ha decodificado
             if os.path.splitext(name)[1].lower().lstrip(".") in BLOCKED_UPLOADS:
                 self.close_connection = True
-                return self.json({"error": "Por seguridad, desde el móvil no se pueden subir programas ni accesos directos."}, 415)
+                return self.json({"error": _("Por seguridad, desde el móvil no se pueden subir programas ni accesos directos.")}, 415)
             folder = remote.inbox()
             try:
                 free = shutil.disk_usage(folder).free
@@ -872,7 +887,7 @@ def _handler(remote: Remote):
                 free = 0
             if free - length < DISK_RESERVE:
                 self.close_connection = True
-                return self.json({"error": "No queda sitio en el disco del PC para este archivo."}, 507)
+                return self.json({"error": _("No queda sitio en el disco del PC para este archivo.")}, 507)
             with remote._lock:
                 final = unique(folder, name)
                 final.touch()  # reserva el nombre
@@ -896,12 +911,12 @@ def _handler(remote: Remote):
                     except OSError:
                         pass
                 self.close_connection = True
-                return self.json({"error": "La subida se ha cortado."}, 400)
+                return self.json({"error": _("La subida se ha cortado.")}, 400)
             return self.json({"file": remote.entry(str(final))})
 
         def serve_file(self, p: Path, download: bool) -> None:
             if not p.is_file():
-                return self.send(404, "No existe")
+                return self.send(404, _("No existe"))
             size = p.stat().st_size
             start, end, code = 0, size - 1, 200
             m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))

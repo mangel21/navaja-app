@@ -14,6 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .i18n import _
+
 # Atributos de archivo de Windows
 ATTR_READONLY, ATTR_HIDDEN, ATTR_SYSTEM, ATTR_DIR, ATTR_REPARSE = 0x1, 0x2, 0x4, 0x10, 0x400
 ATTR_OFFLINE, ATTR_RECALL_OPEN, ATTR_RECALL_DATA = 0x1000, 0x40000, 0x400000
@@ -85,13 +87,13 @@ def list_dir(path: str) -> dict[str, Any]:
                 except OSError:
                     items.append([e.name, 0, 0, 0])
     except FileNotFoundError:
-        return {"ok": False, "error": "Esa carpeta ya no existe.", "path": path, "missing": True}
+        return {"ok": False, "error": _("Esa carpeta ya no existe."), "path": path, "missing": True}
     except NotADirectoryError:
-        return {"ok": False, "error": "No es una carpeta.", "path": path, "is_file": True}
+        return {"ok": False, "error": _("No es una carpeta."), "path": path, "is_file": True}
     except PermissionError:
-        return {"ok": False, "error": "Windows no deja entrar en esta carpeta.", "path": path}
+        return {"ok": False, "error": _("Windows no deja entrar en esta carpeta."), "path": path}
     except OSError as e:
-        return {"ok": False, "error": f"No se puede abrir la carpeta: {e.strerror or e}", "path": path}
+        return {"ok": False, "error": _("No se puede abrir la carpeta: {value}", value=e.strerror or e), "path": path}
     free = total = 0
     try:
         usage = shutil.disk_usage(path)
@@ -187,9 +189,9 @@ def _shell_op(func: int, sources: list[str], dest: str | None, flags: int) -> di
     try:
         code, aborted = shell.SHFileOperation((_hwnd(), func, "\0".join(srcs) + "\0\0", (os.path.normpath(dest) + "\0\0") if dest else None, flags, None, None))
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "error": f"Windows no ha podido hacerlo: {e}"}
+        return {"ok": False, "error": _("Windows no ha podido hacerlo: {e}", e=e)}
     if code and not aborted:
-        return {"ok": False, "error": f"Windows no ha podido terminar la operación (código {code:#x})."}
+        return {"ok": False, "error": _("Windows no ha podido terminar la operación (código {code:#x}).", code=code)}
     return {"ok": True, "aborted": bool(aborted)}
 
 

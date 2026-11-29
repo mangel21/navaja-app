@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from .i18n import Message, language, msg, render, using_language
 from .registry import REGISTRY, URL_KIND
 
 # En Windows, que los procesos hijos (ffmpeg, pandoc...) no abran una consola.
@@ -54,13 +55,21 @@ def human_size(n: float) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
             text = f"{n:.0f}" if unit == "B" or n >= 100 else f"{n:.1f}"
-            return f"{text.replace('.', ',')} {unit}"
+            return f"{text if language() == 'en' else text.replace('.', ',')} {unit}"
         n /= 1024
     raise AssertionError
 
 
-def size_change(before: int, after: int) -> str:
-    return f"{human_size(before)} → {human_size(after)} ({after / max(before, 1):.0%})"
+@dataclass(frozen=True)
+class _Size:
+    bytes: int
+
+    def __str__(self) -> str:
+        return human_size(self.bytes)
+
+
+def size_change(before: int, after: int) -> Message:
+    return msg("{before} → {after} ({ratio:.0%})", before=_Size(before), after=_Size(after), ratio=after / max(before, 1))
 
 
 _reserve_lock = threading.Lock()
@@ -107,15 +116,19 @@ class Job:
     inputs: list[str]
     target: str | None
     opts: dict[str, Any]
-    label: str
+    label: str | Message
     status: str = "queued"  # queued · running · done · error · cancelled
     progress: float | None = 0.0
-    message: str = ""
+    _message: str | Message = ""
     outputs: list[str] = field(default_factory=list)
-    error: str = ""
+    error: str | Message = ""
     created: float = field(default_factory=time.time)
     started: float | None = None
     finished: float | None = None
+
+    @property
+    def message(self) -> str:
+        return str(self._message)
 
     def public(self) -> dict[str, Any]:
         return {
@@ -123,13 +136,13 @@ class Job:
             "op": self.op_id,
             "inputs": self.inputs,
             "target": self.target,
-            "label": self.label,
+            "label": str(self.label),
             "title": self.opts.get("title"),
             "status": self.status,
             "progress": self.progress,
             "message": self.message,
             "outputs": self.outputs,
-            "error": self.error,
+            "error": str(render(self.error)),
             "created": self.created,
             "started": self.started,
             "finished": self.finished,
@@ -151,14 +164,14 @@ class JobContext:
         self.claims: list[str] = []
 
     # Progreso -----------------------------------------------------------------
-    def progress(self, fraction: float | None, message: str | None = None) -> None:
+    def progress(self, fraction: float | None, message: str | Message | None = None) -> None:
         """fraction en [0, 1] o None si no se sabe (barra indeterminada)."""
         self.check_cancel()
         if fraction is not None:
             fraction = max(0.0, min(1.0, float(fraction)))
         self.job.progress = fraction
         if message is not None:
-            self.job.message = message
+            self.job._message = message
         now = time.monotonic()
         if now - self._last_emit > 0.12 or fraction in (0.0, 1.0):
             self._last_emit = now
@@ -329,8 +342,11 @@ class JobContext:
 
 
 class JobManager:
-    def __init__(self, emit: Callable[[str, dict[str, Any]], None], workers: int | None = None):
+    def __init__(self, emit: Callable[[str, dict[str, Any]], None], workers: int | None = None,
+                 event_language: Callable[[], str] | None = None):
         self._emit = emit
+        lang = language()
+        self._event_language = event_language if event_language else lambda: lang
         self._jobs: dict[str, Job] = {}
         self._cancel: dict[str, threading.Event] = {}
         self._contexts: dict[str, JobContext] = {}
@@ -343,7 +359,8 @@ class JobManager:
     def _send(self, job: Job) -> None:
         # Los avisos de progreso no repiten la lista de entradas (con 2000 archivos eran ~200 KB varias veces por
         # segundo): se manda cuando cambia el estado y la interfaz se queda con la última conocida (state.js).
-        data = job.public()
+        with using_language(self._event_language()):
+            data = job.public()
         if self._sent_status.get(job.id) == job.status:
             data.pop("inputs", None)
         self._sent_status[job.id] = job.status
@@ -359,12 +376,12 @@ class JobManager:
     ) -> list[dict[str, Any]]:
         op = REGISTRY.get(op_id)
         if op is None:
-            raise JobError(f"Operación desconocida: {op_id}")
+            raise JobError(msg("Operación desconocida: {op_id}", op_id=op_id))
         inputs = [str(p) for p in inputs]
         if op.kind != URL_KIND:
             bad = [Path(p).name for p in inputs if not op.accepts_path(p)]
             if bad:
-                raise JobError(f"{op.label} no admite: {', '.join(bad[:3])}")
+                raise JobError(msg("{label} no admite: {files}", label=msg(op.label), files=", ".join(bad[:3])))
             try:
                 target = op.check_target(target, inputs)
             except ValueError as e:
@@ -378,8 +395,9 @@ class JobManager:
             if op.kind == URL_KIND:
                 name = group[0]
             else:
-                name = Path(group[0]).name if len(group) == 1 else f"{len(group)} archivos"
-            label = f"{op.label}{' a ' + target.upper() if target else ''} · {name}"
+                name = Path(group[0]).name if len(group) == 1 else msg("{count} archivos", count=len(group))
+            operation_label = msg("{operation} a {target}", operation=msg(op.label), target=target.upper()) if target else msg(op.label)
+            label = msg("{operation} · {name}", operation=operation_label, name=name)
             job = Job(id=job_id, op_id=op_id, inputs=group, target=target, opts=dict(opts or {}), label=label)
             if op.kind != URL_KIND:
                 with _reserve_lock:
@@ -416,15 +434,15 @@ class JobManager:
             job.status = "done"
             # Si la operación dejó un resumen final (p. ej. "84 MB → 12 MB"), se conserva.
             if job.progress != 1.0 or not job.message:
-                job.message = "Listo"
+                job._message = msg("Listo")
             job.progress = 1.0
         except Cancelled:
             job.status = "cancelled"
-            job.message = "Cancelado"
+            job._message = msg("Cancelado")
             ctx.discard_reserved()
         except JobError as e:
             job.status = "error"
-            job.error = str(e)
+            job.error = e.args[0] if e.args and isinstance(e.args[0], Message) else str(e)
             ctx.discard_reserved()
         except Exception as e:  # noqa: BLE001 - cualquier fallo de un motor se muestra al usuario
             job.status = "error"

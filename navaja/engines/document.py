@@ -9,6 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from .. import tools
+from ..i18n import msg
 from ..jobs import Cancelled, JobContext, JobError
 from ..registry import describer, operation
 
@@ -44,7 +45,7 @@ def office_convert(ctx: JobContext, src: Path, out: Path, powerpoint: bool = Fal
         raise
     except Exception as e:
         name = "PowerPoint" if powerpoint else "Word"
-        raise JobError(f"No se pudo convertir con {name}. Comprueba que esté instalado y que el documento se abra sin avisos. Detalle: {e}") from e
+        raise JobError(msg("No se pudo convertir con {name}. Comprueba que esté instalado y que el documento se abra sin avisos. Detalle: {e}", name=name, e=e)) from e
     finally:
         if doc is not None:
             try:
@@ -66,14 +67,14 @@ def office_pdf(ctx: JobContext, src: Path, out: Path) -> None:
         return
     soffice = tools.find("soffice")
     if not soffice:
-        raise JobError("Para crear este PDF instala Microsoft Word o LibreOffice.")
+        raise JobError(msg("Para crear este PDF instala Microsoft Word o LibreOffice."))
     with tempfile.TemporaryDirectory(prefix="navaja-office-") as folder:
         root = Path(folder)
         profile = (root / "profile").as_uri()
         code, detail = ctx.run_process([soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to", "pdf", "--outdir", folder, str(src.resolve())], stream="stdout")
         result = root / (src.stem + ".pdf")
         if code or not result.is_file():
-            raise JobError(f"LibreOffice no pudo crear el PDF. Comprueba el documento. {detail}")
+            raise JobError(msg("LibreOffice no pudo crear el PDF. Comprueba el documento. {detail}", detail=detail))
         shutil.copyfile(result, out)
 
 
@@ -97,7 +98,7 @@ def pandoc_convert(ctx: JobContext, src: Path, out: Path) -> None:
         cmd += ["--embed-resources"]
     code, detail = ctx.run_process(cmd, cwd=str(src.parent.resolve()))
     if code:
-        raise JobError(f"Pandoc no pudo convertir el documento. Comprueba el formato de entrada. {detail}")
+        raise JobError(msg("Pandoc no pudo convertir el documento. Comprueba el formato de entrada. {detail}", detail=detail))
 
 
 def markdown_convert(src: Path, out: Path) -> None:
@@ -107,7 +108,7 @@ def markdown_convert(src: Path, out: Path) -> None:
         result = MarkItDown(enable_plugins=False).convert(str(src))
         out.write_text(result.text_content, encoding="utf-8")
     except Exception as e:
-        raise JobError(f"No se pudo extraer el texto. Comprueba el documento y la instalación de MarkItDown. {e}") from e
+        raise JobError(msg("No se pudo extraer el texto. Comprueba el documento y la instalación de MarkItDown. {e}", e=e)) from e
 
 
 @operation("document.convert", "document", "Convertir", "Convierte documentos con las herramientas instaladas.",
@@ -116,8 +117,8 @@ def markdown_convert(src: Path, out: Path) -> None:
 def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
     ext = src.suffix[1:].lower()
     if target not in TARGETS or (ext == "pptx" and target not in {"pdf", "md"}):
-        raise JobError("Esta combinación de formatos no está disponible. Elige otra salida.")
-    ctx.progress(None, "Convirtiendo documento")
+        raise JobError(msg("Esta combinación de formatos no está disponible. Elige otra salida."))
+    ctx.progress(None, msg("Convirtiendo documento"))
     out = ctx.output_path(src, target)
     if ext == "pptx":
         office_convert(ctx, src, out, powerpoint=True) if target == "pdf" else markdown_convert(src, out)
@@ -146,7 +147,7 @@ def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
                 raise
     ctx.check_cancel()
     if not out.is_file() or not out.stat().st_size:
-        raise JobError("La conversión no produjo contenido. Comprueba el documento original.")
+        raise JobError(msg("La conversión no produjo contenido. Comprueba el documento original."))
     return [out]
 
 

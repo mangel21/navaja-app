@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .. import tools
+from ..i18n import _, language, msg
 from ..jobs import Cancelled, JobContext, JobError
 from ..registry import Option, describer, operation, thumbnailer
 
@@ -42,9 +43,9 @@ def load_mesh(path: Path):
     if isinstance(mesh, trimesh.Scene):
         mesh = mesh.to_mesh()
     if not isinstance(mesh, trimesh.Trimesh) or not len(mesh.faces):
-        raise ValueError("El archivo no contiene caras de una malla")
+        raise ValueError(msg("El archivo no contiene caras de una malla"))
     if not np.isfinite(mesh.vertices).all():
-        raise ValueError("La malla contiene coordenadas no válidas")
+        raise ValueError(msg("La malla contiene coordenadas no válidas"))
     return mesh
 
 
@@ -53,14 +54,14 @@ def load_mesh(path: Path):
                     Option("scale", "Escala", "choice", default="1", choices=[("1", "Sin cambio"), ("0.001", "Milímetros a metros"), ("1000", "Metros a milímetros"), ("25.4", "Pulgadas a milímetros")])])
 def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
     if target not in TARGETS:
-        raise JobError("El exportador de este formato no está disponible. Elige otro formato 3D.")
-    ctx.progress(None, "Leyendo malla")
+        raise JobError(msg("El exportador de este formato no está disponible. Elige otro formato 3D."))
+    ctx.progress(None, msg("Leyendo malla"))
     try:
         mesh = load_mesh(src)
         ctx.check_cancel()
         scale = float(opts.get("scale", 1))
         if not np.isfinite(scale) or scale <= 0:
-            raise ValueError("La escala debe ser positiva y finita")
+            raise ValueError(msg("La escala debe ser positiva y finita"))
         mesh.apply_scale(scale)
         if target == "obj" and getattr(mesh.visual, "kind", None) == "texture":
             # El OBJ con texturas escribe además material.mtl y sus imágenes con nombres fijos.
@@ -68,22 +69,26 @@ def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
             mesh.export(str(folder / f"{src.stem}.obj"), file_type="obj")
             return [folder]
         out = ctx.output_path(src, target)
-        ctx.progress(0.5, "Exportando malla")
+        ctx.progress(0.5, msg("Exportando malla"))
         kwargs = {"encoding": "ascii" if opts.get("encoding") == "ascii" else "binary_little_endian"} if target == "ply" else {}
         mesh.export(str(out), file_type=export_type(target, opts.get("encoding", "binary")), **kwargs)
         return [out]
     except Cancelled:
         raise
     except Exception as e:
-        raise JobError(f"No se pudo convertir la malla. Comprueba el archivo y sus dependencias. {e}") from e
+        raise JobError(msg("No se pudo convertir la malla. Comprueba el archivo y sus dependencias. {e}", e=e)) from e
 
 
 @describer("model3d")
 def describe(path: Path) -> dict:
     try:
         mesh = load_mesh(path)
-        return {"Vértices": f"{len(mesh.vertices):,}".replace(",", "."), "Caras": f"{len(mesh.faces):,}".replace(",", "."),
-                "Dimensiones": " × ".join(f"{v:.2f}" for v in mesh.extents), "Estanco": "Sí" if mesh.is_watertight else "No"}
+        english = language() == "en"
+        counts = [f"{count:,}" for count in (len(mesh.vertices), len(mesh.faces))]
+        vertices, faces = counts if english else [count.replace(",", ".") for count in counts]
+        dimensions = " × ".join(f"{v:.2f}" for v in mesh.extents)
+        return {"Vértices": vertices, "Caras": faces, "Dimensiones": dimensions if english else dimensions.replace(".", ","),
+                "Estanco": _("Sí") if mesh.is_watertight else _("No")}
     except Exception:
         return {}
 

@@ -18,10 +18,12 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from . import brand
+from .i18n import Message, _, msg
 
 RECHECK = 7 * 86400
 NAG_AFTER_DAYS = 14  # sin licencia, el recordatorio empieza a las dos semanas de uso
@@ -47,7 +49,7 @@ def _post(action: str, data: dict[str, Any], timeout: float = 12) -> tuple[int, 
         except ValueError:
             return e.code, {}
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise LicenseError("No hay conexión con la tienda. Inténtalo con internet.") from e
+        raise LicenseError(_("No hay conexión con la tienda. Inténtalo con internet.")) from e
 
 
 def _hint(key: str) -> str:
@@ -62,19 +64,19 @@ def _ours(lk: dict[str, Any]) -> bool:
     return lk.get("status", "granted") == "granted"
 
 
-def _explain(code: int, res: dict[str, Any]) -> str:
+def _explain(code: int, res: dict[str, Any]) -> Message:
     detail = res.get("detail")
     text = detail if isinstance(detail, str) else json.dumps(detail, ensure_ascii=False) if detail else ""
     low = text.lower()
     if "limit" in low and "activation" in low:
-        return "Esa clave ya está activada en el máximo de equipos. Libera uno desde su Navaja (Ajustes → Licencia)."
+        return msg("Esa clave ya está activada en el máximo de equipos. Libera uno desde su Navaja (Ajustes → Licencia).")
     if code == 404 or "not found" in low:
-        return "Esa clave no existe. Revisa que esté entera."
+        return msg("Esa clave no existe. Revisa que esté entera.")
     if "revoked" in low or "disabled" in low or "expired" in low or "not granted" in low:
-        return "Esa licencia ya no está activa (devuelta o desactivada)."
+        return msg("Esa licencia ya no está activa (devuelta o desactivada).")
     if code == 422:
-        return "Esa clave no tiene el formato esperado. Cópiala entera del correo de compra."
-    return text or f"La tienda no ha aceptado la clave ({code})."
+        return msg("Esa clave no tiene el formato esperado. Cópiala entera del correo de compra.")
+    return msg("La tienda no ha aceptado la clave ({code}).", code=code)
 
 
 class License:
@@ -104,12 +106,17 @@ class License:
                     "key_hint": "", "activations": None, "limit": None, "days": 0, "nag": False, "store": "",
                     "error": "", "configured": True}
         d = self.data
+        error = d.get("error", "")
+        if isinstance(error, dict):
+            error = _(error.get("text", ""), **error.get("values", {}))
+        else:
+            error = _(error)
         valid = bool(d.get("key") and d.get("instance_id") and d.get("state") == "active")
         days = int((time.time() - d.get("first_run", time.time())) / 86400)
         return {"valid": valid, "state": d.get("state") or "trial", "name": d.get("name", ""),
                 "email": d.get("email", ""), "product": d.get("product", ""), "key_hint": _hint(d["key"]) if d.get("key") else "",
                 "activations": d.get("activations"), "limit": d.get("limit"), "days": days,
-                "nag": not valid and days >= NAG_AFTER_DAYS, "store": brand.STORE_URL, "error": d.get("error", ""),
+                "nag": not valid and days >= NAG_AFTER_DAYS, "store": brand.STORE_URL, "error": error,
                 "configured": bool(brand.POLAR_ORG_ID)}
 
     def activate(self, key: str) -> dict[str, Any]:
@@ -117,9 +124,9 @@ class License:
             return {"ok": True, "status": self.status()}
         key = (key or "").strip()
         if len(key) < 8:
-            return {"ok": False, "error": "Esa clave es demasiado corta. Cópiala entera del correo de compra."}
+            return {"ok": False, "error": _("Esa clave es demasiado corta. Cópiala entera del correo de compra.")}
         if not brand.POLAR_ORG_ID:
-            return {"ok": False, "error": "Esta copia de Navaja no está conectada a ninguna tienda (falta POLAR_ORG_ID)."}
+            return {"ok": False, "error": _("Esta copia de Navaja no está conectada a ninguna tienda (falta POLAR_ORG_ID).")}
         try:
             code, res = _post("activate", {"key": key, "organization_id": brand.POLAR_ORG_ID,
                                            "label": socket.gethostname()[:60] or brand.NAME})
@@ -127,13 +134,13 @@ class License:
             return {"ok": False, "error": str(e)}
         lk = res.get("license_key") or {}
         if code != 200 or not res.get("id"):
-            return {"ok": False, "error": _explain(code, res)}
+            return {"ok": False, "error": str(_explain(code, res))}
         if not _ours(lk):
             try:  # la activación ya ocupa un hueco de esa clave: se libera
                 _post("deactivate", {"key": key, "organization_id": brand.POLAR_ORG_ID, "activation_id": res["id"]})
             except LicenseError:
                 pass
-            return {"ok": False, "error": "Esa clave no es de Navaja."}
+            return {"ok": False, "error": _("Esa clave no es de Navaja.")}
         customer = lk.get("customer") or {}
         with self._lock:
             self.data.update({"key": key, "instance_id": res["id"], "state": "active",
@@ -152,9 +159,9 @@ class License:
             try:
                 code, res = _post("deactivate", {"key": key, "organization_id": brand.POLAR_ORG_ID, "activation_id": instance})
                 if code not in (200, 204, 404):
-                    warning = _explain(code, res)
+                    warning = str(_explain(code, res))
             except LicenseError as e:
-                warning = f"{e} Se ha quitado de este equipo, pero en la tienda sigue contando como activado."
+                warning = _("{e} Se ha quitado de este equipo, pero en la tienda sigue contando como activado.", e=e)
         with self._lock:
             for k in ("key", "instance_id", "state", "name", "email", "product", "activations", "limit",
                       "activated_at", "checked_at", "error"):
@@ -183,5 +190,6 @@ class License:
                 d["activations"], d["limit"] = res.get("usage"), res.get("limit_activations")
             else:
                 d["state"] = "invalid"
-                d["error"] = _explain(code, res if code != 200 else {"detail": f"estado: {res.get('status', '?')}"})
+                details = res if code != 200 else {"detail": str(res.get("status", ""))}
+                d["error"] = asdict(_explain(code, details))
             self._save()

@@ -11,6 +11,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Literal
 
+from .i18n import _
+
 # Familias de archivo. El color es el código de tuberías (DIN 2403) que usa la interfaz.
 KINDS: dict[str, dict[str, Any]] = {
     "video": {
@@ -91,7 +93,7 @@ class Operation:
 
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in asdict(self).items() if k != "run"}
-        return d
+        return translate_operation(d)
 
     def check_target(self, target: str | None, inputs: list[str]) -> str | None:
         """El formato de salida tiene que ser uno de los declarados (y admitido para esas entradas). Sin formatos
@@ -99,10 +101,10 @@ class Operation:
         if not self.targets:
             return None
         if target not in self.targets:
-            raise ValueError("Ese formato de salida no existe para esta operación.")
+            raise ValueError(_("Ese formato de salida no existe para esta operación."))
         only = self.target_accepts.get(target)
         if only is not None and any(ext_of(p) not in only for p in inputs):
-            raise ValueError(f"No se puede pasar ese tipo de archivo a {target.upper()}.")
+            raise ValueError(_("No se puede pasar ese tipo de archivo a {value}.", value=target.upper()))
         return target
 
     def clean_opts(self, sent: dict[str, Any]) -> dict[str, Any]:
@@ -119,9 +121,9 @@ class Operation:
                 try:
                     num = float(v)
                 except (TypeError, ValueError):
-                    raise ValueError(f"«{o.label}» tiene que ser un número.") from None
+                    raise ValueError(_("«{label}» tiene que ser un número.", label=_(o.label))) from None
                 if not math.isfinite(num):
-                    raise ValueError(f"«{o.label}» tiene que ser un número.")
+                    raise ValueError(_("«{label}» tiene que ser un número.", label=_(o.label)))
                 lo = o.min if o.min is not None else -1e6
                 hi = o.max if o.max is not None else 1e6
                 num = min(max(num, lo), hi)
@@ -129,12 +131,12 @@ class Operation:
             elif o.type == "choice":
                 match = next((c[0] for c in o.choices or [] if str(c[0]) == str(v)), None)
                 if match is None:
-                    raise ValueError(f"Ese valor no vale para «{o.label}».")
+                    raise ValueError(_("Ese valor no vale para «{label}».", label=_(o.label)))
                 v = match
             else:  # text, pages
                 v = "" if v is None else str(v)
                 if len(v) > 200 or any(ord(c) < 32 for c in v):
-                    raise ValueError(f"«{o.label}» es demasiado largo o tiene caracteres no válidos.")
+                    raise ValueError(_("«{label}» es demasiado largo o tiene caracteres no válidos.", label=_(o.label)))
             out[o.id] = v
         return out
 
@@ -143,6 +145,17 @@ class Operation:
         if self.accepts is not None:
             return ext in self.accepts
         return EXT_TO_KIND.get(ext) == self.kind
+
+
+def translate_operation(d: dict[str, Any], translate: Callable[[str], str] = _) -> dict[str, Any]:
+    d["label"] = translate(d["label"])
+    d["description"] = translate(d["description"])
+    for option in d["options"]:
+        for key in ("label", "help", "unit"):
+            option[key] = translate(option.get(key, ""))
+        if option.get("choices"):
+            option["choices"] = [(value, translate(label)) for value, label in option["choices"]]
+    return d
 
 
 REGISTRY: dict[str, Operation] = {}
@@ -210,6 +223,6 @@ def operations_for(kind: str) -> list[Operation]:
 def catalog() -> dict[str, Any]:
     """Todo lo que la interfaz necesita para pintar operaciones y opciones."""
     return {
-        "kinds": {k: {"label": v["label"], "exts": v["exts"]} for k, v in KINDS.items()},
+        "kinds": {k: {"label": _(v["label"]), "exts": v["exts"]} for k, v in KINDS.items()},
         "operations": [op.to_dict() for op in REGISTRY.values()],
     }

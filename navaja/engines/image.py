@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from ..i18n import _, msg
 from ..jobs import JobContext, JobError, size_change
 from ..registry import Option, describer, operation, thumbnailer
 
@@ -49,7 +50,7 @@ def open_image(path: Path) -> Image.Image:
         img = Image.open(path)
         img.load()
     except Exception as e:  # noqa: BLE001
-        raise JobError(f"No se puede abrir la imagen ({e}).") from e
+        raise JobError(msg("No se puede abrir la imagen ({e}).", e=e)) from e
     return ImageOps.exif_transpose(img) or img
 
 
@@ -131,12 +132,12 @@ def save_image(img: Image.Image, out: Path, target: str, opts: dict, exif: Image
     ],
 )
 def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
-    ctx.progress(None, "Leyendo")
+    ctx.progress(None, msg("Leyendo"))
     img = open_image(src)
     exif = img.getexif() if hasattr(img, "getexif") else None
     img = resize_to(img, int(opts.get("max_side") or 0))
     out = ctx.output_path(src, target)
-    ctx.progress(0.5, "Guardando")
+    ctx.progress(0.5, msg("Guardando"))
     save_image(img, out, target, opts, exif)
     return [out]
 
@@ -215,7 +216,7 @@ def to_pdf(ctx: JobContext, srcs: list[Path], target: str | None, opts: dict) ->
 @describer("image")
 def describe(path: Path) -> dict:
     if path.suffix.lower() == ".svg":
-        return {"Tipo": "Vectorial (SVG)"}
+        return {"Tipo": _("Vectorial (SVG)")}
     with Image.open(path) as img:
         info = {"Resolución": f"{img.width} × {img.height}"}
         frames = getattr(img, "n_frames", 1)

@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from .. import tools
+from ..i18n import msg
 from ..jobs import Cancelled, JobContext, JobError
 from ..registry import Option, describer, operation
 
@@ -27,13 +28,13 @@ def read_tables(path: Path, all_sheets: bool = True) -> dict[str, pd.DataFrame]:
             except UnicodeDecodeError:
                 continue
         else:
-            raise ValueError("Codificación de texto desconocida")
+            raise ValueError(msg("Codificación de texto desconocida"))
     elif ext in {".json", ".jsonl"}:
         table = pd.read_json(path, lines=ext == ".jsonl")
     elif ext == ".xml":
         table = pd.read_xml(path, parser="etree")
     else:
-        raise ValueError("Formato de tabla desconocido")
+        raise ValueError(msg("Formato de tabla desconocido"))
     return {"Tabla": table}
 
 
@@ -73,14 +74,14 @@ def write_table(table: pd.DataFrame, out: Path, target: str, opts: dict) -> None
                     Option("sheets", "Hojas de cálculo", "choice", default="todas", choices=[("todas", "Todas (un archivo por hoja)"), ("primera", "Primera")])])
 def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
     if target not in TARGETS:
-        raise JobError("Formato de salida desconocido. Elige otro formato de tabla.")
-    ctx.progress(None, "Leyendo tablas")
+        raise JobError(msg("Formato de salida desconocido. Elige otro formato de tabla."))
+    ctx.progress(None, msg("Leyendo tablas"))
     try:
         tables = read_tables(src, opts.get("sheets", "todas") == "todas")
         folder = ctx.output_dir(src, src.stem + "_hojas") if len(tables) > 1 else None
         outputs = []
         for i, (name, table) in enumerate(tables.items()):
-            ctx.progress(i / len(tables), f"Guardando {name}")
+            ctx.progress(i / len(tables), msg("Guardando {name}", name=name))
             safe = re.sub(r"""[<>:"/\\|?*\x00-\x1f]""", "_", str(name)).strip(" .") or "Hoja"
             out = folder / f"{i + 1:02d}_{safe[:100]}.{target}" if folder else ctx.output_path(src, target)
             write_table(table, out, target, opts)
@@ -89,9 +90,9 @@ def convert(ctx: JobContext, src: Path, target: str, opts: dict) -> list[Path]:
     except (Cancelled, JobError):
         raise
     except ImportError as e:
-        raise JobError(f"Falta un lector de hojas de cálculo. Instala la dependencia indicada: {e}") from e
+        raise JobError(msg("Falta un lector de hojas de cálculo. Instala la dependencia indicada: {e}", e=e)) from e
     except Exception as e:
-        raise JobError(f"No se pudo convertir la tabla. Comprueba el formato y los encabezados. {e}") from e
+        raise JobError(msg("No se pudo convertir la tabla. Comprueba el formato y los encabezados. {e}", e=e)) from e
 
 
 def _quick_counts(path: Path) -> dict | None:

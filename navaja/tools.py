@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from . import brand
+from .i18n import _, msg
 from .jobs import NO_WINDOW, JobError
 
 _CANDIDATES = {
@@ -68,7 +69,8 @@ def find(name: str) -> str | None:
 def require(name: str) -> str:
     path = find(name)
     if not path:
-        raise JobError(f"Falta {name}. {_INSTALL_HINT.get(name, '')}".strip())
+        hint = _INSTALL_HINT.get(name)
+        raise JobError(msg("Falta {name}. {hint}", name=name, hint=msg(hint)) if hint else msg("Falta {name}.", name=name))
     return path
 
 
@@ -128,7 +130,7 @@ def status() -> list[dict[str, str | bool | None]]:
     rows: list[dict[str, str | bool | None]] = []
 
     def add(name: str, ok: bool, detail: str | None, role: str) -> None:
-        rows.append({"name": name, "ok": ok, "detail": detail or "", "role": role})
+        rows.append({"name": _(name), "ok": ok, "detail": _(detail or ""), "role": _(role)})
 
     ffmpeg = find("ffmpeg")
     ver = _version([ffmpeg, "-hide_banner", "-version"]) if ffmpeg else None
