@@ -56,6 +56,7 @@ export function onHide() {
 
 function render() {
   const s = state.settings;
+  const store = Boolean(state.appInfo?.store_edition); // Microsoft Store: compra y actualizaciones las lleva Microsoft
   root.innerHTML = html`
     <header class="view-head"><h1>Ajustes</h1></header>
     <div class="settings">
@@ -85,16 +86,16 @@ function render() {
         <div><h2>Acceso desde el móvil</h2><p>Sube fotos, vídeos o PDF desde el teléfono y conviértelos en este PC, o baja al móvil lo que tengas aquí. Va por Tailscale, una red privada entre tus dispositivos: los archivos no pasan por ningún servidor.</p></div>
         <div class="stack">${raw(remoteHTML())}</div>
       </section>
-      <section class="settings-section">
+      ${store ? "" : raw(html`      <section class="settings-section">
         <div><h2>Clic derecho</h2><p>«Convertir con Navaja» en el menú del clic derecho del Explorador, para archivos y carpetas. Solo toca tu usuario.</p></div>
         <div class="stack">${raw(shellHTML())}</div>
-      </section>
-      <section class="settings-section" id="licencia">
+      </section>`)}
+      ${store ? "" : raw(html`      <section class="settings-section" id="licencia">
         <div><h2>Licencia</h2><p>Navaja funciona entera sin licencia. Comprarla paga el desarrollo, quita el recordatorio y da las actualizaciones de la versión 1 en hasta tres ordenadores.</p></div>
         <div class="stack">${raw(licenseHTML())}</div>
-      </section>
+      </section>`)}
       <section class="settings-section">
-        <div><h2>Versión</h2><p>Una vez al día Navaja mira en GitHub si hay una versión nueva. No envía nada tuyo.</p></div>
+        <div><h2>Versión</h2><p>${store ? "Navaja se actualiza sola desde Microsoft Store." : "Una vez al día Navaja mira en GitHub si hay una versión nueva. No envía nada tuyo."}</p></div>
         <div class="stack">${raw(updatesHTML())}</div>
       </section>
       <section class="settings-section">
@@ -190,6 +191,10 @@ function licenseHTML() {
 
 function updatesHTML() {
   const info = state.appInfo || {};
+  if (info.store_edition) {
+    return html`<div>${raw(line(true, `${info.name || "Navaja"} ${info.version || ""} · Microsoft Store`))}</div>
+      <p class="field-help">Software libre (AGPL-3.0). <a href="#" data-url="${info.repo || ""}">Ver el código</a></p>`;
+  }
   const s = state.settings;
   let status = line(null, "Comprobando…");
   if (upd) {

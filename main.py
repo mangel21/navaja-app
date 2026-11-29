@@ -68,6 +68,23 @@ def serve_instance(server: socket.socket, api) -> None:
         api.shell_open(paths)
 
 
+def webview2_installed() -> bool:
+    """El runtime de WebView2 deja su versión (`pv`) en el registro de EdgeUpdate, del equipo o del usuario."""
+    import winreg
+
+    guid = r"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    for root, key in ((winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{guid}"),
+                      (winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\Microsoft\EdgeUpdate\Clients\{guid}"),
+                      (winreg.HKEY_CURRENT_USER, rf"Software\Microsoft\EdgeUpdate\Clients\{guid}")):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                if str(winreg.QueryValueEx(k, "pv")[0]) not in ("", "0.0.0.0"):
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 def no_stale_ui() -> None:
     """pywebview quiere mandar «no-cache» con la interfaz, pero bottle.static_file descarta esa cabecera: WebView2
     guardaba los CSS y JS a ojo y, tras actualizar Navaja, podía seguir usando una versión vieja. Con «no-cache» el
@@ -96,8 +113,16 @@ def main() -> None:
     from navaja.winshell import APP_ID, THEME_COLORS, configure_taskbar, title_bar
 
     paths = [str(Path(p).resolve()) for p in sys.argv[1:] if not p.startswith("--") and Path(p).exists()]
-    # Identidad propia en la barra de tareas, separada de otros programas de Python.
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    if brand.IS_STORE and not webview2_installed():
+        # El paquete de la Store no instala WebView2 (algunos Windows 10 no lo traen): aviso propio y fuera.
+        ctypes.windll.user32.MessageBoxW(
+            None, "Navaja necesita Microsoft Edge WebView2, que no está en este equipo.\n\n"
+                  "Descárgalo gratis de Microsoft (busca «WebView2 Runtime») y vuelve a abrir Navaja.", brand.NAME, 0x30)
+        os.startfile("https://developer.microsoft.com/microsoft-edge/webview2/")  # noqa: S606 - página oficial fija
+        return
+    # Identidad propia en la barra de tareas, separada de otros programas de Python. Un paquete MSIX ya la trae.
+    if not brand.IS_STORE:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     server = claim_instance()
     if server is None:
         if hand_over(paths):
@@ -140,7 +165,8 @@ def main() -> None:
         except Exception:  # noqa: BLE001
             hwnd = 0
         if hwnd:
-            configure_taskbar(hwnd)
+            if not brand.IS_STORE:  # una app empaquetada no puede fijar su propio AppUserModelID
+                configure_taskbar(hwnd)
             title_bar(hwnd, dark, bar, ink)
             ctypes.windll.user32.SetForegroundWindow(hwnd)
         # Solo «drop» (para la ruta completa de lo soltado). Escuchar también dragenter/dragover desde Python

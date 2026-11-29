@@ -30,6 +30,23 @@ POLAR_BENEFIT_ID = os.environ.get("NAVAJA_POLAR_BENEFIT", "")  # si se fija, sol
 POLAR_API = os.environ.get("NAVAJA_POLAR_API", "https://api.polar.sh")  # pruebas: https://sandbox-api.polar.sh
 
 FROZEN = bool(getattr(sys, "frozen", False))  # empaquetada con PyInstaller
+
+
+def _packaged() -> bool:
+    """¿Corre como paquete MSIX (Microsoft Store)? GetCurrentPackageFullName da 15700 si no hay paquete."""
+    if os.environ.get("NAVAJA_STORE"):  # pruebas
+        return os.environ["NAVAJA_STORE"] == "1"
+    try:
+        import ctypes
+
+        length = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(length), None) != 15700
+    except (AttributeError, OSError):
+        return False
+
+
+# Edición de la Microsoft Store: la compra, las actualizaciones y la firma las lleva Microsoft (docs/STORE.md).
+IS_STORE = _packaged()
 # Donde están ui/, el icono y demás recursos. Empaquetada, PyInstaller los deja en sys._MEIPASS.
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 # Carpeta del ejecutable (o del proyecto) y programas externos que se distribuyen con la app (FFmpeg).

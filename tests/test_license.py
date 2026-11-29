@@ -112,6 +112,19 @@ class LicenseTest(unittest.TestCase):
         self.assertFalse(L.status()["valid"])
         self.assertEqual(L.status()["state"], "invalid")
 
+    def test_store_edition_is_always_licensed(self) -> None:
+        """En la Microsoft Store la compra la gestiona Microsoft: ni recordatorio ni llamadas a Polar."""
+        L = lic.License(self.dir)
+        L.data["first_run"] = time.time() - 60 * 86400
+        fake, sent = answer({})
+        with mock.patch.object(brand, "IS_STORE", True), mock.patch.object(lic, "_post", fake):
+            st = L.status()
+            self.assertEqual((st["valid"], st["nag"], st["state"]), (True, False, "store"))
+            self.assertTrue(L.activate("CUALQUIER-CLAVE")["ok"])
+            L.data.update({"key": "K-123456789", "instance_id": "a", "checked_at": 0})
+            L.recheck(force=True)
+        self.assertEqual(sent, [])
+
     def test_nag_after_two_weeks(self) -> None:
         L = lic.License(self.dir)
         L.data["first_run"] = time.time() - 15 * 86400

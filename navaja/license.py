@@ -99,6 +99,10 @@ class License:
         os.replace(tmp, self.file)
 
     def status(self) -> dict[str, Any]:
+        if brand.IS_STORE:  # comprada en la Microsoft Store: la licencia la gestiona Microsoft
+            return {"valid": True, "state": "store", "name": "", "email": "", "product": "Microsoft Store",
+                    "key_hint": "", "activations": None, "limit": None, "days": 0, "nag": False, "store": "",
+                    "error": "", "configured": True}
         d = self.data
         valid = bool(d.get("key") and d.get("instance_id") and d.get("state") == "active")
         days = int((time.time() - d.get("first_run", time.time())) / 86400)
@@ -109,6 +113,8 @@ class License:
                 "configured": bool(brand.POLAR_ORG_ID)}
 
     def activate(self, key: str) -> dict[str, Any]:
+        if brand.IS_STORE:
+            return {"ok": True, "status": self.status()}
         key = (key or "").strip()
         if len(key) < 8:
             return {"ok": False, "error": "Esa clave es demasiado corta. Cópiala entera del correo de compra."}
@@ -159,7 +165,7 @@ class License:
     def recheck(self, force: bool = False) -> None:
         """Comprobación en segundo plano. Sin conexión no cambia nada."""
         d = self.data
-        if not (d.get("key") and d.get("instance_id") and brand.POLAR_ORG_ID):
+        if brand.IS_STORE or not (d.get("key") and d.get("instance_id") and brand.POLAR_ORG_ID):
             return
         if not force and time.time() - d.get("checked_at", 0) < RECHECK:
             return

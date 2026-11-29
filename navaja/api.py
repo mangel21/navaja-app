@@ -74,7 +74,7 @@ class Api:
         if self._remote.enabled:
             self._remote.start()
         self._license.recheck()
-        if self._settings.get("check_updates", True):
+        if self._settings.get("check_updates", True) and not brand.IS_STORE:  # en la Store actualiza Microsoft
             try:
                 info = self._updates.check()
             except Exception:  # noqa: BLE001 - un aviso de versión nunca rompe nada
@@ -195,11 +195,14 @@ class Api:
         return self._license.deactivate()
 
     def update_check(self, force: bool = False) -> dict[str, Any]:
+        if brand.IS_STORE:
+            return {"current": brand.VERSION, "available": False, "reachable": False, "store_edition": True}
         return self._updates.check(force=bool(force))
 
     def app_info(self) -> dict[str, Any]:
         return {"name": brand.NAME, "version": brand.VERSION, "website": brand.WEBSITE, "store": brand.STORE_URL,
-                "repo": f"https://github.com/{brand.REPO}", "support": brand.SUPPORT_EMAIL}
+                "repo": f"https://github.com/{brand.REPO}", "support": brand.SUPPORT_EMAIL,
+                "store_edition": brand.IS_STORE}
 
     def open_url(self, url: str) -> bool:
         """Solo enlaces web (tienda, versiones, guía): nunca rutas ni otros protocolos."""
@@ -417,6 +420,9 @@ class Api:
 
     def windows_integration(self, action: str = "status") -> dict[str, Any]:
         """«Convertir con Navaja» en el clic derecho. Los accesos directos los pone el instalador."""
+        if brand.IS_STORE:
+            # En un paquete MSIX el HKCU que escribe la app es privado: el Explorador no lo vería (docs/STORE.md).
+            return {"menu": False, "unavailable": True}
         if action == "install":
             winshell.install(shortcuts=False)
         elif action == "uninstall":
